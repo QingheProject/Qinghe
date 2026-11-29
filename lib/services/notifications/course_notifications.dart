@@ -8,7 +8,6 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/reminder_controller.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
-import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 import 'package:qinghe_app/services/notifications/reminder_plan.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -65,24 +64,9 @@ class CourseNotifications extends GetxService {
         ),
       ),
     );
-    _liveChannel.setMethodCallHandler(_handleNativeCall);
     await _requestPermissions();
     await sync();
     _startLiveLoop();
-  }
-
-  /// 原生侧的调用：目前只有点击通知后跳回课表。
-  Future<Object?> _handleNativeCall(MethodCall call) async {
-    if (call.method == 'opened') {
-      _openSchedule();
-    }
-    return null;
-  }
-
-  void _openSchedule() {
-    if (!Get.isRegistered<ShellController>()) return;
-    Get.until((route) => route.isFirst);
-    Get.find<ShellController>().selectSection(1, animate: false);
   }
 
   /// 实时通知在当前设备上的能力：厂商、是否已获得小米焦点通知权限等。

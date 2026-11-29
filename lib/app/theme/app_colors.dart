@@ -240,9 +240,22 @@ abstract final class CoursePalette {
     int index, [
     CourseColorScheme scheme = CourseColorScheme.qinghe,
     double saturation = 1,
-  ]) {
-    final colors = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+  ]) => resolve(
+    context.colors,
+    Theme.of(context).brightness,
+    index,
+    scheme,
+    saturation,
+  );
+
+  static CourseTone resolve(
+    AppColors colors,
+    Brightness brightness,
+    int index,
+    CourseColorScheme scheme,
+    double saturation,
+  ) {
+    final dark = brightness == Brightness.dark;
     final bases = _schemes[scheme]!;
     final base = _withSaturation(bases[index % bases.length], saturation);
     return CourseTone(

@@ -14,10 +14,20 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import dev.qinghe.qinghe_app.widgets.TimetableWidgetBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+
+private const val EXTRA_OPEN = "qinghe_open"
+
+internal fun openSectionIntent(context: Context, section: String): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        action = "${context.packageName}.open.$section"
+        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        putExtra(EXTRA_OPEN, section)
+    }
 
 /**
  * 上课中的实时通知。
@@ -34,6 +44,7 @@ class MainActivity : FlutterActivity() {
     private val channelName = "dev.qinghe.qinghe_app/class_live"
     private val notificationId = 4201
     private var channel: MethodChannel? = null
+    private var navigationChannel: MethodChannel? = null
     private var pendingOpenRoute: String? = null
     private var lastPreviewAt = 0L
 
@@ -43,6 +54,18 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        TimetableWidgetBridge.bind(applicationContext, messenger)
+        navigationChannel = MethodChannel(messenger, "dev.qinghe.qinghe_app/navigation").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "takePendingSection") {
+                    val section = pendingOpenRoute
+                    pendingOpenRoute = null
+                    result.success(section)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(messenger, "dev.qinghe.qinghe_app/clipboard_feedback")
             .setMethodCallHandler { call, result ->
                 if (call.method != "showAfterCopy") {
@@ -87,10 +110,6 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
-        pendingOpenRoute?.let { route ->
-            pendingOpenRoute = null
-            channel?.invokeMethod("opened", route)
-        }
     }
 
     /** 小米焦点通知权限、系统版本与厂商，供设置页展示。 */
@@ -145,16 +164,13 @@ class MainActivity : FlutterActivity() {
         showLive("示例课程", "还剩 30 分钟", "剩 30 分钟", "第 3–4 节 · 东 1208", 15, 45, null)
     }
 
-    /** 点通知进来时，把目标页面交给 Flutter 侧处理。 */
+    /** 保留通知或桌面小组件的目标，等 Flutter 主页面就绪后领取。 */
     private fun handleOpenIntent(intent: Intent?) {
         val route = intent?.getStringExtra(EXTRA_OPEN) ?: return
         intent.removeExtra(EXTRA_OPEN)
-        val target = channel
-        if (target == null) {
-            pendingOpenRoute = route
-        } else {
-            target.invokeMethod("opened", route)
-        }
+        if (route != "schedule") return
+        pendingOpenRoute = route
+        navigationChannel?.invokeMethod("openRequested", null)
     }
 
     private fun notificationManager(): NotificationManager =
@@ -180,10 +196,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun contentIntent(): PendingIntent {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_OPEN, "schedule")
-        }
+        val intent = openSectionIntent(this, "schedule")
         return PendingIntent.getActivity(
             this,
             0,
@@ -399,7 +412,6 @@ class MainActivity : FlutterActivity() {
         const val FOCUS_BUSINESS_ID = "qinghe_class_live"
         const val PIC_TICKER = "miui.focus.pic_ticker"
         const val FOCUS_PARAM_LIMIT = 3072
-        const val EXTRA_OPEN = "qinghe_open"
         const val EXTRA_PREVIEW = "qinghe_preview_live"
     }
 }

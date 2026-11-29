@@ -6,6 +6,7 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:qinghe_app/services/notifications/course_notifications.dart';
+import 'package:qinghe_app/services/timetable_widget_sync.dart';
 
 /// 应用启动时装配的全局依赖。
 class AppBinding extends Bindings {
@@ -15,12 +16,17 @@ class AppBinding extends Bindings {
 
   @override
   void dependencies() {
+    final timetableWidgetSync = TimetableWidgetSync(appearance);
     Get
       ..put(appearance, permanent: true)
       ..put(AppSession(), permanent: true)
       ..put(StudentProfileController(), permanent: true)
       ..put(LocalAcademicRepository(), permanent: true)
-      ..put(LocalTimetableRepository(), permanent: true)
+      ..put(timetableWidgetSync, permanent: true)
+      ..put(
+        LocalTimetableRepository(onActiveChanged: timetableWidgetSync.publish),
+        permanent: true,
+      )
       ..put(ReminderController(), permanent: true)
       ..put(CourseNotifications(), permanent: true);
   }

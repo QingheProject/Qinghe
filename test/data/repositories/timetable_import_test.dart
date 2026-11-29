@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/import/timetable_import_preview.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
+import 'package:qinghe_app/data/models/timetable.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,5 +97,31 @@ void main() {
       ),
       throwsFormatException,
     );
+  });
+
+  test('桌面小组件在加载和保存课表后收到生效的数据', () async {
+    final snapshots = <Timetable?>[];
+    final repository = LocalTimetableRepository(onActiveChanged: snapshots.add);
+    await repository.load();
+    expect(snapshots, [null]);
+
+    final draft = TimetableImport.parseJson(_json);
+    final preview = TimetableImportPreview(
+      base: null,
+      config: draft.config!,
+      incoming: draft.rules,
+    );
+    await repository.save(preview);
+    await repository.save(preview);
+    expect(snapshots, [null, repository.active]);
+    expect(snapshots.last?.rules.single.name, '示例课程');
+
+    await repository.removeCourse(courseId: draft.rules.single.courseId);
+    expect(snapshots, hasLength(3));
+    expect(snapshots.last?.rules, isEmpty);
+
+    final restored = LocalTimetableRepository(onActiveChanged: snapshots.add);
+    await restored.load();
+    expect(snapshots.last, same(restored.active));
   });
 }

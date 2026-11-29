@@ -11,7 +11,11 @@ import 'package:qinghe_app/data/repositories/timetable_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalTimetableRepository implements TimetableSource {
+  LocalTimetableRepository({void Function(Timetable?)? onActiveChanged})
+    : _onActiveChanged = onActiveChanged;
+
   static const _key = 'local_timetables_v1';
+  final void Function(Timetable?)? _onActiveChanged;
   final _state = const (<Timetable>[], null as String?).obs;
   bool _writing = false;
   bool readFailed = false;
@@ -48,6 +52,8 @@ class LocalTimetableRepository implements TimetableSource {
       readFailed = true;
     } on TypeError {
       readFailed = true;
+    } finally {
+      _onActiveChanged?.call(readFailed ? null : active);
     }
   }
 
@@ -312,6 +318,7 @@ class LocalTimetableRepository implements TimetableSource {
       );
       if (!saved) throw const FormatException('保存失败，请重试。');
       _state.value = (List.unmodifiable(tables), activeId);
+      _onActiveChanged?.call(active);
     } finally {
       _writing = false;
     }

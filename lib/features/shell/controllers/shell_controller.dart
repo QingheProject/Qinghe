@@ -1,17 +1,55 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 
 class ShellController extends GetxController {
+  static const _navigation = MethodChannel('dev.qinghe.qinghe_app/navigation');
   final currentIndex = 0.obs;
 
   /// 三个主页面左右排列，可直接滑动切换。
-  final pageController = PageController();
+  late final PageController pageController = PageController(
+    onAttach: (_) => pageController.jumpToPage(currentIndex.value),
+  );
   Object? _activeSelection;
+
+  bool get _usesNativeNavigation =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (!_usesNativeNavigation) return;
+    _navigation.setMethodCallHandler((call) async {
+      if (call.method == 'openRequested') await _openPendingSection();
+    });
+    unawaited(_openPendingSection());
+  }
+
+  Future<void> _openPendingSection() async {
+    final String? section;
+    try {
+      section = await _navigation.invokeMethod<String>('takePendingSection');
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+    if (isClosed) return;
+    if (section != 'schedule') return;
+    Get.until(
+      (route) => route.settings.name == AppRoutes.shell || route.isFirst,
+    );
+    await selectSection(1, animate: false);
+  }
 
   /// 切换目标时中断当前横移动画，以最近一次选择为准。
   Future<void> selectSection(int index, {bool animate = true}) async {
-    if (currentIndex.value == index) return;
+    if (animate && currentIndex.value == index) return;
     currentIndex.value = index;
     if (!pageController.hasClients) return;
     if (!animate) {
@@ -45,6 +83,7 @@ class ShellController extends GetxController {
 
   @override
   void onClose() {
+    if (_usesNativeNavigation) _navigation.setMethodCallHandler(null);
     pageController.dispose();
     super.onClose();
   }

@@ -294,6 +294,66 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
   });
 
+  testWidgets('桌面小组件冷启动和热跳转时页面与导航保持一致', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    const navigation = MethodChannel('dev.qinghe.qinghe_app/navigation');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    String? pending = 'schedule';
+    messenger.setMockMethodCallHandler(navigation, (call) async {
+      expect(call.method, 'takePendingSection');
+      final target = pending;
+      pending = null;
+      return target;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(navigation, null));
+
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    final shell = Get.find<ShellController>();
+    expect(shell.currentIndex.value, 1);
+    expect(shell.pageController.page, 1);
+    expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+    expect(shell.currentIndex.value, 2);
+    Get.to<void>(() => const AppearancePage());
+    await tester.pumpAndSettle();
+    expect(find.byType(AppearancePage), findsOneWidget);
+
+    pending = 'schedule';
+    await messenger.handlePlatformMessage(
+      navigation.name,
+      navigation.codec.encodeMethodCall(const MethodCall('openRequested')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(shell.currentIndex.value, 1);
+    expect(shell.pageController.page, 1);
+    expect(find.byType(AppearancePage), findsNothing);
+    expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
+  });
+
+  testWidgets('PageView 挂载前收到的选中项会成为首屏', (tester) async {
+    final shell = ShellController();
+    await shell.selectSection(1, animate: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PageView(
+          controller: shell.pageController,
+          onPageChanged: shell.onPageChanged,
+          children: const [Text('首页内容'), Text('课表内容')],
+        ),
+      ),
+    );
+    expect(shell.currentIndex.value, 1);
+    expect(shell.pageController.page, 1);
+    expect(find.text('课表内容'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    shell.onClose();
+  });
+
   testWidgets('我的页面滚动区域延伸到底栏下方，末项仍可滚出底栏', (tester) async {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     await tester.pumpWidget(const QingheApp());
