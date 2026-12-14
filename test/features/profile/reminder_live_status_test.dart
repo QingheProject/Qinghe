@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
+import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -38,6 +39,16 @@ void main() {
     await tester.pumpAndSettle();
     Get.toNamed<void>(AppRoutes.reminders);
     await tester.pumpAndSettle();
+
+    final switchContext = tester.element(
+      find.byKey(const ValueKey('上课提醒-switch')),
+    );
+    final palette = switchContext.colors;
+    final theme = SwitchTheme.of(switchContext);
+    expect(theme.trackColor?.resolve({WidgetState.selected}), palette.accent);
+    expect(theme.trackColor?.resolve({}), palette.surfaceMuted);
+    expect(theme.thumbColor?.resolve({WidgetState.selected}), palette.onAccent);
+    expect(theme.trackOutlineColor?.resolve({}), palette.line);
 
     final card = find.byKey(const ValueKey('reminder-live-status'));
     await tester.scrollUntilVisible(

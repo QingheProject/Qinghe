@@ -69,6 +69,27 @@ abstract final class AppTheme {
         titleTextStyle: text.bodyMedium,
         subtitleTextStyle: text.bodySmall,
       ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.accent
+              : colors.surfaceMuted,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.onAccent
+              : colors.inkMuted,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.accent
+              : colors.line,
+        ),
+        trackOutlineWidth: const WidgetStatePropertyAll(1),
+        overlayColor: WidgetStatePropertyAll(
+          colors.accent.withValues(alpha: 0.08),
+        ),
+      ),
       expansionTileTheme: const ExpansionTileThemeData(
         expansionAnimationStyle: AnimationStyle(
           duration: AppMotion.medium,
@@ -103,9 +124,10 @@ abstract final class AppTheme {
         errorMaxLines: 3,
         suffixIconColor: colors.inkMuted,
       ),
-      splashFactory: InkSparkle.splashFactory,
-      splashColor: colors.ink.withValues(alpha: 0.08),
-      highlightColor: colors.ink.withValues(alpha: 0.04),
+      // 不使用 Material 的水波纹与按压高亮，交互反馈由组件自身承担。
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
       hoverColor: colors.ink.withValues(alpha: 0.04),
       focusColor: colors.accent.withValues(alpha: 0.12),
       dividerTheme: DividerThemeData(

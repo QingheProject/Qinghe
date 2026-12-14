@@ -82,7 +82,6 @@ class AppButton extends StatelessWidget {
       child: Pressable(
         onTap: onPressed,
         color: background,
-        splashColor: foreground.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: dense ? 44 : 52),

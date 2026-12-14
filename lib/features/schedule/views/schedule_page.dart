@@ -408,7 +408,6 @@ class _ScheduleHeading extends StatelessWidget {
             color: colors.surfaceMuted,
             borderRadius: BorderRadius.circular(AppRadius.md),
             semanticLabel: '课表设置',
-            splashColor: colors.ink.withValues(alpha: 0.08),
             child: SizedBox(
               width: 34,
               height: 34,

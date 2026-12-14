@@ -75,7 +75,6 @@ class ScheduleExamCard extends StatelessWidget {
           child: Pressable(
             key: ValueKey('exam-${exam.id}'),
             onTap: onTap,
-            splashColor: tone.foreground.withValues(alpha: 0.12),
             borderRadius: radius,
             child: LayoutBuilder(
               builder: (context, constraints) {

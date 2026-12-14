@@ -79,7 +79,6 @@ class ScheduleLessonCard extends StatelessWidget {
           ),
           child: Pressable(
             onTap: onTap,
-            splashColor: tone.foreground.withValues(alpha: 0.12),
             borderRadius: radius,
             child: LayoutBuilder(
               builder: (context, constraints) {

@@ -41,11 +41,8 @@ void main() {
       of: find.byType(AppButton),
       matching: find.byType(InkWell),
     );
-    expect(
-      Theme.of(tester.element(ink)).splashFactory,
-      InkSparkle.splashFactory,
-    );
-    expect(tester.widget<InkWell>(ink).splashColor?.a, greaterThan(0));
+    expect(Theme.of(tester.element(ink)).splashFactory, NoSplash.splashFactory);
+    expect(tester.widget<InkWell>(ink).splashFactory, NoSplash.splashFactory);
   });
 
   testWidgets('课程卡片能通过辅助功能点击入口打开', (tester) async {

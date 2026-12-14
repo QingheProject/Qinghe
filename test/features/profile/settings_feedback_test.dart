@@ -41,7 +41,7 @@ void main() {
   tearDown(Get.reset);
 
   for (final dark in [false, true]) {
-    testWidgets('${dark ? '深色' : '浅色'}设置行点击反馈位于卡片内部且不会溢出', (tester) async {
+    testWidgets('${dark ? '深色' : '浅色'}设置行按住时不显示水波纹且不会溢出', (tester) async {
       final boundary = GlobalKey();
       await tester.pumpWidget(
         RepaintBoundary(key: boundary, child: const QingheApp()),
@@ -72,7 +72,7 @@ void main() {
       expect(await pixelAt(tester, boundary, outside), outsideIdle);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(pressed, isNot(idle), reason: '卡片内空白处应能看到按住反馈，不能被分组底色遮住');
+      expect(pressed, idle, reason: '按住时不再绘制水波纹或按压高亮');
     });
   }
 

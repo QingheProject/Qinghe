@@ -40,7 +40,6 @@ class ScheduleWeekButton extends StatelessWidget {
         color: colors.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadius.md),
         semanticLabel: tooltip,
-        splashColor: colors.ink.withValues(alpha: 0.08),
         child: SizedBox(
           width: 34,
           height: 34,
@@ -210,7 +209,6 @@ class _WeekTile extends StatelessWidget {
           color: selected ? colors.accentSoft : colors.surfaceMuted,
           selected: selected,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          splashColor: colors.ink.withValues(alpha: 0.08),
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.md),
@@ -392,7 +390,6 @@ class ScheduleTodayButton extends StatelessWidget {
                     color: colors.accentSoft,
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                     semanticLabel: label,
-                    splashColor: colors.accent.withValues(alpha: 0.16),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,

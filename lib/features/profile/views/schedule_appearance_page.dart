@@ -1504,41 +1504,17 @@ class _SwitchSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Column(
       children: [
-        SwitchTheme(
-          data: SwitchTheme.of(context).copyWith(
-            trackColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? colors.accent
-                  : colors.surfaceMuted,
-            ),
-            thumbColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? colors.onAccent
-                  : colors.inkMuted,
-            ),
-            trackOutlineColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? colors.accent
-                  : colors.line,
-            ),
-            trackOutlineWidth: const WidgetStatePropertyAll(1),
-            overlayColor: WidgetStatePropertyAll(
-              colors.accent.withValues(alpha: 0.08),
-            ),
+        SwitchListTile(
+          value: value,
+          onChanged: onChanged,
+          title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+          subtitle: Text(
+            description,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          child: SwitchListTile(
-            value: value,
-            onChanged: onChanged,
-            title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
-            subtitle: Text(
-              description,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         if (showDivider) const Divider(height: 1, indent: 16),
       ],

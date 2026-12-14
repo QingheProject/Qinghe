@@ -198,38 +198,38 @@ class _ReminderCardState extends State<_ReminderCard> {
     final text = Theme.of(context).textTheme;
     final enabled = widget.enabled;
 
-    return AnimatedOpacity(
-      duration: AppMotion.of(context, AppMotion.fast),
-      opacity: enabled ? 1 : 0.62,
-      child: AppPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.title, style: text.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.hint,
-                        style: text.bodySmall?.copyWith(color: colors.inkMuted),
-                      ),
-                    ],
-                  ),
+    return AppPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.title, style: text.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.hint,
+                      style: text.bodySmall?.copyWith(color: colors.inkMuted),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpace.sm),
-                Switch(
-                  key: ValueKey('${widget.title}-switch'),
-                  value: enabled,
-                  onChanged: widget.onToggle,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.md),
-            Row(
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Switch(
+                key: ValueKey('${widget.title}-switch'),
+                value: enabled,
+                onChanged: widget.onToggle,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          AnimatedOpacity(
+            duration: AppMotion.of(context, AppMotion.fast),
+            opacity: enabled ? 1 : 0.62,
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 SizedBox(
@@ -285,8 +285,8 @@ class _ReminderCardState extends State<_ReminderCard> {
                   ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

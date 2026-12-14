@@ -155,7 +155,7 @@ void main() {
     expect(tester.widget<InkWell>(item).splashFactory, isNull);
     expect(
       Theme.of(tester.element(item)).splashFactory,
-      InkSparkle.splashFactory,
+      NoSplash.splashFactory,
     );
     await tester.tap(item);
     await tester.pumpAndSettle();

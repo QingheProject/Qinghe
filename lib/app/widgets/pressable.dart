@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 
-/// 将点击波纹画在组件自身底色上。
+/// 可点击容器：只负责点击与辅助功能，不绘制 Material 的水波纹或按压高亮。
 class Pressable extends StatelessWidget {
   const Pressable({
     required this.child,
@@ -10,7 +10,6 @@ class Pressable extends StatelessWidget {
     this.selected,
     this.color = Colors.transparent,
     this.borderRadius = BorderRadius.zero,
-    this.splashColor,
     super.key,
   });
 
@@ -20,7 +19,6 @@ class Pressable extends StatelessWidget {
   final bool? selected;
   final Color color;
   final BorderRadius borderRadius;
-  final Color? splashColor;
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +37,9 @@ class Pressable extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: borderRadius,
-          splashColor: splashColor,
-          highlightColor: splashColor?.withValues(alpha: splashColor!.a * 0.5),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           child: child,
         ),
       ),

@@ -286,7 +286,6 @@ class _MonthArrow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.xs),
       semanticLabel: semanticLabel,
-      splashColor: context.colors.ink.withValues(alpha: 0.06),
       child: SizedBox(
         width: 34,
         height: 34,
