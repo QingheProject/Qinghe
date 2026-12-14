@@ -90,12 +90,19 @@ class AppPanel extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surface,
-    borderRadius: BorderRadius.circular(AppRadius.xl),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(padding: padding, child: child),
-  );
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.xl);
+    return ClipRRect(
+      borderRadius: radius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: radius,
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
 }
 
 class AppMetric extends StatelessWidget {
@@ -187,17 +194,21 @@ class AppListGroup extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
             child: Text(title!, style: Theme.of(context).textTheme.labelMedium),
           ),
-        Material(
-          color: colors.surface,
+        ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0) const Divider(height: 1, indent: 52),
-                children[index],
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < children.length; index++) ...[
+                  if (index > 0) const Divider(height: 1, indent: 52),
+                  children[index],
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],

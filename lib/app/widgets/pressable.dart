@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
+import 'package:flutter/services.dart';
 
-/// 可点击容器：只负责点击与辅助功能，不绘制 Material 的水波纹或按压高亮。
+/// 可点击容器：自己处理点击与辅助功能，不使用 Material 的 InkWell 或水波纹。
 class Pressable extends StatelessWidget {
   const Pressable({
     required this.child,
@@ -23,24 +23,39 @@ class Pressable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final transparent = color.a == 0;
+    Widget content = child;
+    if (!transparent) {
+      content = ClipRRect(
+        borderRadius: borderRadius,
+        child: ColoredBox(color: color, child: child),
+      );
+    }
     return Semantics(
       button: true,
       enabled: onTap != null,
       selected: selected,
       label: semanticLabel,
-      child: Material(
-        animationDuration: AppMotion.of(context, AppMotion.medium),
-        type: transparent ? MaterialType.transparency : MaterialType.canvas,
-        color: transparent ? null : color,
-        borderRadius: transparent ? null : borderRadius,
-        clipBehavior: transparent ? Clip.none : Clip.antiAlias,
-        child: InkWell(
+      child: FocusableActionDetector(
+        enabled: onTap != null,
+        mouseCursor: onTap != null
+            ? SystemMouseCursors.click
+            : MouseCursor.defer,
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              onTap?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          borderRadius: borderRadius,
-          splashFactory: NoSplash.splashFactory,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          child: child,
+          child: content,
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
 
 void main() {
@@ -110,19 +111,17 @@ void main() {
     expect(tester.getRect(pill), initial);
   });
 
-  testWidgets('底栏禁止波纹和按压高亮，减少动画时直接落位', (tester) async {
+  testWidgets('底栏使用自绘点击容器，减少动画时直接落位', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpBar(tester, 0);
     final schedule = find.byKey(const ValueKey('nav-schedule'));
-    final item = tester.widget<InkWell>(schedule);
-    expect(item.splashFactory, NoSplash.splashFactory);
-    expect(item.highlightColor, Colors.transparent);
     expect(
-      item.overlayColor!.resolve({WidgetState.pressed, WidgetState.focused}),
-      Colors.transparent,
+      find.descendant(of: schedule, matching: find.byType(InkWell)),
+      findsNothing,
     );
+    expect(tester.widget<Pressable>(schedule), isA<Pressable>());
 
     await pumpBar(tester, 1);
     final pill = find.byKey(const ValueKey('bottom-bar-selection'));
@@ -177,10 +176,10 @@ void main() {
     await pumpRail(tester, selectedIndex: 0, onSelected: taps.add);
 
     final item = find.byKey(const ValueKey('nav-profile'));
-    expect(tester.widget<InkWell>(item).splashFactory, isNull);
+    expect(tester.widget<Pressable>(item).onTap, isNotNull);
     expect(
-      Theme.of(tester.element(item)).splashFactory,
-      NoSplash.splashFactory,
+      find.descendant(of: item, matching: find.byType(InkWell)),
+      findsNothing,
     );
     await tester.tap(item);
     await tester.pumpAndSettle();

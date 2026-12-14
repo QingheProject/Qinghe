@@ -39,10 +39,18 @@ void main() {
     expect(tester.getSize(find.byType(AppButton)).height, greaterThan(52));
     final ink = find.descendant(
       of: find.byType(AppButton),
-      matching: find.byType(InkWell),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is InkWell || widget is InkResponse,
+      ),
     );
-    expect(Theme.of(tester.element(ink)).splashFactory, NoSplash.splashFactory);
-    expect(tester.widget<InkWell>(ink).splashFactory, NoSplash.splashFactory);
+    expect(ink, findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppButton),
+        matching: find.byType(Material),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('课程卡片能通过辅助功能点击入口打开', (tester) async {

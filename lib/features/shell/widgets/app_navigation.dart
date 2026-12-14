@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/brand_mark.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 
 typedef _Destination = ({
   IconData icon,
@@ -106,7 +107,6 @@ class AppTabBar extends StatelessWidget {
                       destination: _destinations[index],
                       selected: index == selectedIndex,
                       onTap: () => onSelected(index),
-                      suppressRipple: true,
                     ),
                   ),
               ],
@@ -486,14 +486,12 @@ class _NavItem extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.onTap,
-    this.suppressRipple = false,
     this.borderRadius = const BorderRadius.all(Radius.circular(_itemRadius)),
   });
 
   final _Destination destination;
   final bool selected;
   final VoidCallback onTap;
-  final bool suppressRipple;
   final BorderRadius borderRadius;
 
   @override
@@ -502,60 +500,40 @@ class _NavItem extends StatelessWidget {
     final color = selected ? colors.accent : colors.inkMuted;
     final duration = AppMotion.of(context, AppMotion.fast);
 
-    return Semantics(
-      button: true,
+    return Pressable(
+      key: ValueKey(destination.key),
+      onTap: selected ? null : onTap,
       selected: selected,
-      enabled: !selected,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: ValueKey(destination.key),
-          onTap: selected ? null : onTap,
-          borderRadius: borderRadius,
-          splashFactory: suppressRipple ? NoSplash.splashFactory : null,
-          highlightColor: suppressRipple ? Colors.transparent : null,
-          overlayColor: suppressRipple
-              ? WidgetStateProperty.resolveWith((states) {
-                  if (selected || states.contains(WidgetState.pressed)) {
-                    return Colors.transparent;
-                  }
-                  final active =
-                      states.contains(WidgetState.hovered) ||
-                      states.contains(WidgetState.focused);
-                  return active ? colors.ink.withValues(alpha: 0.06) : null;
-                })
-              : null,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedSwitcher(
-                duration: duration,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: animation.drive(Tween(begin: 0.7, end: 1)),
-                    child: child,
-                  ),
-                ),
-                child: Icon(
-                  selected ? destination.activeIcon : destination.icon,
-                  key: ValueKey(selected),
-                  size: 22,
-                  color: color,
-                ),
+      borderRadius: borderRadius,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedSwitcher(
+            duration: duration,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: animation.drive(Tween(begin: 0.7, end: 1)),
+                child: child,
               ),
-              const SizedBox(height: 2),
-              AnimatedDefaultTextStyle(
-                duration: duration,
-                style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-                child: Text(destination.label),
-              ),
-            ],
+            ),
+            child: Icon(
+              selected ? destination.activeIcon : destination.icon,
+              key: ValueKey(selected),
+              size: 22,
+              color: color,
+            ),
           ),
-        ),
+          const SizedBox(height: 2),
+          AnimatedDefaultTextStyle(
+            duration: duration,
+            style: Theme.of(context).textTheme.labelSmall!.copyWith(
+              color: color,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+            child: Text(destination.label),
+          ),
+        ],
       ),
     );
   }
