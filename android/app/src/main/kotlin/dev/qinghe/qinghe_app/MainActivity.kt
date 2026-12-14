@@ -21,11 +21,12 @@ import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
 
 private const val EXTRA_OPEN = "qinghe_open"
+private const val ACTION_SELECT_SCHEDULED_NOTIFICATION = "SELECT_NOTIFICATION"
 
 internal fun openSectionIntent(context: Context, section: String): Intent =
     Intent(context, MainActivity::class.java).apply {
         action = "${context.packageName}.open.$section"
-        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         putExtra(EXTRA_OPEN, section)
     }
 
@@ -138,6 +139,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handleOpenIntent(intent)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handlePreviewIntent(intent)
@@ -147,7 +153,6 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         handlePreviewIntent(intent)
-        handleOpenIntent(intent)
     }
 
     /**
@@ -166,7 +171,10 @@ class MainActivity : FlutterActivity() {
 
     /** 保留通知或桌面小组件的目标，等 Flutter 主页面就绪后领取。 */
     private fun handleOpenIntent(intent: Intent?) {
-        val route = intent?.getStringExtra(EXTRA_OPEN) ?: return
+        if (intent == null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
+        // flutter_local_notifications 的定时提醒（包括旧版本已排期的提醒）使用此 action。
+        val route = intent.getStringExtra(EXTRA_OPEN)
+            ?: if (intent.action == ACTION_SELECT_SCHEDULED_NOTIFICATION) "schedule" else return
         intent.removeExtra(EXTRA_OPEN)
         if (route != "schedule" && route != "today") return
         pendingOpenRoute = route

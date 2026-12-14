@@ -8,7 +8,13 @@ import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
+import 'package:qinghe_app/data/import/jwxt/jwxt_grades.dart';
+import 'package:qinghe_app/data/import/timetable_import_preview.dart';
+import 'package:qinghe_app/data/models/semester_config.dart';
+import 'package:qinghe_app/data/models/timetable_rule.dart';
+import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
+import 'package:qinghe_app/features/home/widgets/today_lessons.dart';
 import 'package:qinghe_app/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_lesson_card.dart';
@@ -16,13 +22,6 @@ import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Finder _scrollableIn(String key) => find
-    .descendant(
-      of: find.byKey(ValueKey(key)),
-      matching: find.byType(Scrollable),
-    )
-    .first;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -294,8 +293,54 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
   });
 
-  testWidgets('桌面小组件冷启动和热跳转时页面与导航保持一致', (tester) async {
-    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+  testWidgets('桌面小组件与通知冷启动或热跳转时读取已保存的课表和配置', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 900);
+    addTearDown(tester.view.reset);
+    final today = DateTime.now();
+    const school = '示例学校';
+    const semester = '示例学期';
+    const course = '外部入口示例课程';
+    SharedPreferences.setMockInitialValues({
+      'onboarding_completed': true,
+      'appearance_theme': 'dark',
+      'appearance_accent_tone': 'ocean',
+    });
+    await StudentProfileController().save(school: school, nickname: '');
+    await LocalTimetableRepository().save(
+      TimetableImportPreview(
+        base: null,
+        config: SemesterConfig(
+          name: semester,
+          week1Monday: DateTime(
+            today.year,
+            today.month,
+            today.day - (today.weekday - DateTime.monday),
+          ),
+          weekCount: 1,
+          periodStartTimes: const ['08:00'],
+          periodDurationMinutes: 45,
+        ),
+        incoming: [
+          TimetableRule(
+            id: 'lesson',
+            courseId: 'course',
+            name: course,
+            weekday: today.weekday,
+            weeks: const [1],
+            startPeriod: 1,
+            endPeriod: 1,
+          ),
+        ],
+      ),
+    );
+    await LocalAcademicRepository().save((
+      school: school,
+      semester: semester,
+      grades: JwxtGrades.parse([
+        {'course': course, 'credit': 2, 'point': 3.5},
+      ]),
+    ));
     const navigation = MethodChannel('dev.qinghe.qinghe_app/navigation');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -314,6 +359,14 @@ void main() {
     expect(shell.currentIndex.value, 1);
     expect(shell.pageController.page, 1);
     expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
+    expect(find.text(course), findsOneWidget);
+    expect(Get.find<StudentProfileController>().school, school);
+    final appearance = Get.find<AppearanceController>();
+    expect(appearance.themeMode.value, AppearanceThemeMode.dark);
+    expect(appearance.accentTone.value, AppAccentTone.ocean);
+    final repository = Get.find<LocalTimetableRepository>();
+    final activeTimetable = repository.active;
+    expect(activeTimetable?.config.name, semester);
 
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
     await tester.pumpAndSettle();
@@ -333,6 +386,26 @@ void main() {
     expect(shell.pageController.page, 1);
     expect(find.byType(AppearancePage), findsNothing);
     expect(find.byKey(const ValueKey('schedule-grid')), findsOneWidget);
+    expect(find.text(course), findsOneWidget);
+
+    pending = 'today';
+    await messenger.handlePlatformMessage(
+      navigation.name,
+      navigation.codec.encodeMethodCall(const MethodCall('openRequested')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(shell.currentIndex.value, 0);
+    expect(shell.pageController.page, 0);
+    expect(
+      find.descendant(
+        of: find.byType(TodayLessons),
+        matching: find.text(course),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('3.50'), findsOneWidget);
+    expect(repository.active, same(activeTimetable));
   });
 
   testWidgets('PageView 挂载前收到的选中项会成为首屏', (tester) async {
