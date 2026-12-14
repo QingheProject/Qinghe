@@ -4,34 +4,26 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 导入方式：教务系统或粘贴 JSON，两者各是一个按钮。
+/// 教务导入入口与当前待导入数据。
 class ImportSourcePanel extends StatelessWidget {
   const ImportSourcePanel({
     required this.schoolSubtitle,
     required this.hasSchool,
-    required this.jsonSelected,
     required this.ruleCount,
-    required this.onJson,
     required this.onSchool,
     required this.onPickSchool,
     required this.onClear,
     this.draftLabel,
-    this.issue,
     super.key,
   });
 
   final String schoolSubtitle;
   final bool hasSchool;
 
-  /// 当前待导入数据是否来自粘贴的 JSON。
-  final bool jsonSelected;
   final int ruleCount;
 
   /// 已读取数据的来源名称。
   final String? draftLabel;
-
-  /// 打开粘贴 JSON 页面。
-  final VoidCallback? onJson;
 
   /// 使用教务系统导入。
   final VoidCallback? onSchool;
@@ -39,21 +31,15 @@ class ImportSourcePanel extends StatelessWidget {
   /// 打开学校列表更换学校。
   final VoidCallback? onPickSchool;
   final VoidCallback? onClear;
-  final Widget? issue;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final text = Theme.of(context).textTheme;
     final loaded = draftLabel != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
-          child: Text('选择导入方式', style: text.labelMedium),
-        ),
         _SourceButton(
           key: const ValueKey('import-jwxt'),
           icon: AppIcons.school,
@@ -69,15 +55,6 @@ class ImportSourcePanel extends StatelessWidget {
           ),
           onTap: onSchool,
         ),
-        const SizedBox(height: AppSpace.sm),
-        _SourceButton(
-          key: const ValueKey('import-json'),
-          icon: AppIcons.code,
-          title: '粘贴 JSON',
-          subtitle: '直接输入课表 JSON，可插入模板',
-          selected: jsonSelected,
-          onTap: onJson,
-        ),
         if (loaded) ...[
           const SizedBox(height: AppSpace.sm),
           _LoadedStrip(
@@ -86,24 +63,18 @@ class ImportSourcePanel extends StatelessWidget {
             onClear: onClear,
           ),
         ],
-        if (issue case final message?) ...[
-          const SizedBox(height: AppSpace.sm),
-          message,
-        ],
       ],
     );
   }
 }
 
-/// 一个导入方式：独立的圆角按钮，彼此之间留出间隔。
 class _SourceButton extends StatelessWidget {
   const _SourceButton({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.selected = false,
-    this.trailing,
+    required this.trailing,
     super.key,
   });
 
@@ -111,8 +82,7 @@ class _SourceButton extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
-  final bool selected;
-  final Widget? trailing;
+  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -120,35 +90,21 @@ class _SourceButton extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Semantics(
       button: true,
-      selected: selected,
       label: '$title，$subtitle',
       child: Pressable(
-        color: selected ? colors.accentSoft : colors.surface,
-        selected: selected,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpace.lg,
             AppSpace.md,
             AppSpace.sm,
             AppSpace.md,
           ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: selected
-                  ? colors.accent.withValues(alpha: 0.45)
-                  : Colors.transparent,
-            ),
-          ),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected ? colors.accent : colors.inkMuted,
-              ),
+              Icon(icon, size: 20, color: colors.inkMuted),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
@@ -169,24 +125,7 @@ class _SourceButton extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null)
-                trailing!
-              else ...[
-                if (selected)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpace.sm),
-                    child: Icon(AppIcons.check, size: 17, color: colors.accent),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpace.sm),
-                    child: Icon(
-                      AppIcons.chevronRight,
-                      size: 16,
-                      color: colors.inkFaint,
-                    ),
-                  ),
-              ],
+              trailing,
             ],
           ),
         ),

@@ -9,7 +9,6 @@ import 'package:qinghe_app/features/profile/views/reminder_settings_page.dart';
 import 'package:qinghe_app/features/onboarding/bindings/onboarding_binding.dart';
 import 'package:qinghe_app/features/onboarding/views/onboarding_page.dart';
 import 'package:qinghe_app/features/timetable_import/views/jwxt_import_page.dart';
-import 'package:qinghe_app/features/timetable_setup/views/json_import_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/school_picker_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/semester_config_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/student_profile_page.dart';
@@ -85,7 +84,6 @@ abstract final class AppPages {
         return const AddLessonPage(weekday: 1, period: 1);
       },
     ),
-    _secondaryPage(name: AppRoutes.jsonImport, page: JsonImportPage.new),
     _secondaryPage(
       name: AppRoutes.semesterConfig,
       page: () {

@@ -6,7 +6,6 @@
   static const studentProfile = '/student-profile';
   static const schoolPicker = '/school-picker';
   static const timetableImport = '/timetable-import';
-  static const jsonImport = '/json-import';
   static const addLesson = '/add-lesson';
   static const reminders = '/reminders';
   static const about = '/about';

@@ -89,7 +89,7 @@ class JwxtImportController extends GetxController {
   Future<void> begin() async {
     final browser = _browser;
     if (browser == null) {
-      _fail('当前平台无法打开教务系统页面，请改用 JSON 导入。');
+      _fail('当前平台无法打开教务系统页面，可在课表中手动添加课程。');
       return;
     }
     error.value = '';

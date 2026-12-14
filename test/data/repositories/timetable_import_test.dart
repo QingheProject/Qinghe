@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/import/timetable_import_preview.dart';
@@ -23,23 +25,23 @@ const _json = '''
 }
 ''';
 
+TimetableImport _snapshot(String text) =>
+    TimetableImport.fromJson(jsonDecode(text) as Map<String, dynamic>);
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('未知 JSON 版本、非法日期和重叠节次会报错', () {
-    expect(
-      () => TimetableImport.parseJson('{"version":2}'),
-      throwsFormatException,
-    );
+    expect(() => _snapshot('{"version":2}'), throwsFormatException);
     expect(SemesterConfig.parseDay('2026-02-31'), isNull);
     expect(
-      () => TimetableImport.parseJson(_json.replaceFirst('08:55', '08:30')),
+      () => _snapshot(_json.replaceFirst('08:55', '08:30')),
       throwsFormatException,
     );
   });
 
   test('预览不写入，重复确认或重导入不复制课程，重新加载保留课表', () async {
-    final draft = TimetableImport.parseJson(_json);
+    final draft = _snapshot(_json);
     final repository = LocalTimetableRepository();
     final preview = TimetableImportPreview(
       base: null,
@@ -68,7 +70,7 @@ void main() {
   });
 
   test('显示同周重叠，拒绝把已存在的安排编号换到另一门课程', () async {
-    final draft = TimetableImport.parseJson(_json);
+    final draft = _snapshot(_json);
     final repository = LocalTimetableRepository();
     await repository.save(
       TimetableImportPreview(
@@ -78,7 +80,7 @@ void main() {
       ),
     );
 
-    final overlap = TimetableImport.parseJson(
+    final overlap = _snapshot(
       _json.replaceFirst('C1', 'C2').replaceFirst('R1', 'R2'),
     );
     final preview = TimetableImportPreview(
@@ -88,7 +90,7 @@ void main() {
     );
     expect(preview.conflictCount, 1);
     expect(preview.rules, hasLength(2));
-    final moved = TimetableImport.parseJson(_json.replaceFirst('C1', 'C2'));
+    final moved = _snapshot(_json.replaceFirst('C1', 'C2'));
     expect(
       () => TimetableImportPreview(
         base: repository.active,
@@ -105,7 +107,7 @@ void main() {
     await repository.load();
     expect(snapshots, [null]);
 
-    final draft = TimetableImport.parseJson(_json);
+    final draft = _snapshot(_json);
     final preview = TimetableImportPreview(
       base: null,
       config: draft.config!,

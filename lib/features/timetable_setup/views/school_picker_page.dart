@@ -394,7 +394,7 @@ class _EmptyResult extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            '列表之外的学校不能用教务系统导入，仍可用 JSON 导入课表。',
+            '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),
@@ -436,7 +436,7 @@ class _OtherSchoolSheetState extends State<_OtherSchoolSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: AppSheet(
         title: '手动填写学校',
-        subtitle: '列表之外的学校不能使用教务系统，可用 JSON 导入课表。',
+        subtitle: '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
         footer: AppButton(
           label: '使用该学校',
           expand: true,

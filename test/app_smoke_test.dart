@@ -9,6 +9,7 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/import/jwxt/jwxt_grades.dart';
+import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/import/timetable_import_preview.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
@@ -20,6 +21,7 @@ import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_lesson_card.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
+import 'package:qinghe_app/features/timetable_setup/views/semester_config_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -97,7 +99,7 @@ void main() {
     await tester.tap(find.text('继续导入数据'));
     await tester.pumpAndSettle();
     expect(find.text('首次设置 · 2 / 3'), findsOneWidget);
-    expect(find.text('示例大学 · 需粘贴 JSON 导入'), findsOneWidget);
+    expect(find.text('示例大学 · 暂不支持教务导入'), findsOneWidget);
     await tester.tap(find.text('稍后导入'));
     await tester.pumpAndSettle();
     final persistedProfile = StudentProfileController();
@@ -178,7 +180,8 @@ void main() {
     expect(find.text('考试信息'), findsOneWidget);
     await tester.tap(find.text('导入数据'));
     await tester.pumpAndSettle();
-    expect(find.text('粘贴 JSON'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-json')), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsNothing);
@@ -201,13 +204,12 @@ void main() {
       AppColors.light.accentSoft,
     );
 
-
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
     await tester.pumpAndSettle();
     expect(shell.currentIndex.value, 2);
     await tester.tap(find.text('导入数据'));
     await tester.pumpAndSettle();
-    expect(find.text('粘贴 JSON'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     final about = find.text('关于青禾');
@@ -496,31 +498,46 @@ void main() {
     expect(tester.getBottomRight(last).dy, lessThan(itemBounds.top));
   });
 
-  testWidgets('粘贴 JSON 后先预览，确认后课程显示在我的和实际课表', (tester) async {
+  testWidgets('教务草稿先预览，确认后课程显示在我的和实际课表', (tester) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool('onboarding_completed', true);
     await tester.pumpWidget(const QingheApp());
     await tester.pumpAndSettle();
     final repository = Get.find<LocalTimetableRepository>();
 
-    Get.to<void>(() => const TimetableImportPage());
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('import-json')));
-    await tester.pumpAndSettle();
-
-    // JSON 导入页提供模板，插入后直接导入。
-    expect(find.text('粘贴 JSON'), findsWidgets);
-    await tester.tap(find.byKey(const ValueKey('json-insert-template')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('导入这份课表'));
-    await tester.pumpAndSettle();
-    expect(find.text('JSON · 已读取 1 条安排'), findsOneWidget);
-
-    // 数据导入与学期节次已分页：先进入下一步再填写学期。
-    await tester.tap(find.text('下一步：学期与节次'));
+    final today = DateTime.now();
+    Get.to<Object?>(
+      () => SemesterConfigPage(
+        draft: TimetableImport(
+          [
+            TimetableRule(
+              id: 'demo-rule',
+              courseId: 'demo-course',
+              name: '示例课程甲',
+              weekday: 1,
+              weeks: const [1],
+              startPeriod: 1,
+              endPeriod: 2,
+            ),
+          ],
+          config: SemesterConfig(
+            name: '导入学期',
+            week1Monday: DateTime(
+              today.year,
+              today.month,
+              today.day - today.weekday + DateTime.monday,
+            ),
+            weekCount: 18,
+            periodStartTimes: const ['08:00', '08:55'],
+            periodDurationMinutes: 45,
+          ),
+        ),
+        sourceLabel: '教务系统',
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('待导入数据'), findsOneWidget);
-    expect(find.text('JSON · 1 条安排'), findsOneWidget);
+    expect(find.text('教务系统 · 1 条安排'), findsOneWidget);
     final name = find.byKey(const ValueKey('semester-name'));
     await tester.scrollUntilVisible(
       name,
@@ -528,10 +545,6 @@ void main() {
       scrollable: _scrollableIn('setup-scroll'),
     );
     await tester.enterText(name, '示例学期');
-    await tester.enterText(
-      find.byKey(const ValueKey('semester-monday')),
-      '2026-09-07',
-    );
     final check = find.text('检查并预览');
     expect(check.hitTestable(), findsOneWidget);
     await tester.tap(check);
@@ -582,7 +595,7 @@ void main() {
     expect(tester.getTopLeft(grid).dy, lessThan(initialGridTop));
   });
 
-  testWidgets('窄屏导入选项换行，键盘打开后仍能滚动到保存', (tester) async {
+  testWidgets('窄屏教务导入入口可见，键盘打开后仍能滚动到保存', (tester) async {
     tester.view
       ..physicalSize = const Size(320, 640)
       ..devicePixelRatio = 1;
@@ -594,14 +607,9 @@ void main() {
     Get.to<void>(() => const TimetableImportPage());
     await tester.pumpAndSettle();
 
-    // 窄屏下两个导入方式纵向排列，各自带间隔。
     final jwxt = find.byKey(const ValueKey('import-jwxt'));
-    final json = find.byKey(const ValueKey('import-json'));
-    final jwxtRect = tester.getRect(jwxt);
-    final jsonRect = tester.getRect(json);
-    expect(jsonRect.top, greaterThan(jwxtRect.bottom));
-    expect(jsonRect.left, jwxtRect.left);
-    expect(jsonRect.width, jwxtRect.width);
+    expect(jwxt.hitTestable(), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-json')), findsNothing);
 
     // 学期与节次已独立成页，配置与保存都在该页完成。
     await tester.tap(find.text('下一步：学期与节次'));

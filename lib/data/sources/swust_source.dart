@@ -9,7 +9,7 @@
 /// 因此固定使用按学期查询。考试取自「学生考试信息」查询接口，与课表使用
 /// 同一份学年与学期编码。
 ///
-/// 桌面端只开放 Windows：Linux 没有可用的 WebView，保持 JSON 入口。
+/// 桌面端只开放 Windows，Linux 没有可用的 WebView。
 final swustSource = SchoolSource(
   school: '西南科技大学',
   initial: 'X',

@@ -477,7 +477,7 @@ class _UnsupportedPanel extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.xl),
         child: Text(
-          '当前平台没有可用的内置浏览器，请使用 JSON 导入课表。',
+          '当前平台没有可用的内置浏览器，可在课表中手动添加课程。',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium,
         ),

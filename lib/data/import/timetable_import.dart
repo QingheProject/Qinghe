@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
 
@@ -9,57 +7,7 @@ class TimetableImport {
   final List<TimetableRule> rules;
   final SemesterConfig? config;
 
-  static const maxBytes = 1024 * 1024;
   static const maxRules = 2000;
-
-  /// 可直接粘贴修改的 JSON 模板，字段顺序与 [toJson] 输出一致。
-  static const jsonTemplate = '''
-{
-  "version": 1,
-  "semester": {
-    "name": "示例学期",
-    "week1Monday": "2026-09-07",
-    "weekCount": 18,
-    "periodStartTimes": ["08:00", "08:55", "10:00", "10:55"],
-    "periodDurationMinutes": 45
-  },
-  "courses": [
-    {
-      "id": "C001",
-      "name": "示例课程甲",
-      "type": "regular",
-      "rules": [
-        {
-          "id": "R001",
-          "weekday": 1,
-          "weeks": [
-            1, 2, 3, 4, 5, 6, 7, 8,
-            9, 10, 11, 12, 13, 14, 15, 16
-          ],
-          "startPeriod": 1,
-          "endPeriod": 2,
-          "location": "示例教室",
-          "teacher": "示例老师",
-          "sourceNote": "手写导入"
-        }
-      ]
-    }
-  ]
-}
-''';
-
-  /// 解析粘贴或读取到的 JSON 文本。
-  factory TimetableImport.parseJson(String text) {
-    if (text.startsWith('\uFEFF')) text = text.substring(1);
-    if (text.length > maxBytes) {
-      throw const FormatException('内容超过 1 MB，请精简后导入。');
-    }
-    final draft = _readJson(text);
-    if (draft.rules.isEmpty || draft.rules.length > maxRules) {
-      throw const FormatException('应包含 1–2000 条上课安排。');
-    }
-    return draft;
-  }
 
   factory TimetableImport.fromJson(Map<String, dynamic> map) {
     if (map['version'] != 1) {
@@ -92,16 +40,6 @@ class TimetableImport {
           },
       ],
     };
-  }
-
-  static TimetableImport _readJson(String text) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(text);
-    } on FormatException {
-      throw const FormatException('JSON 格式无效，请检查括号、引号或逗号。');
-    }
-    return TimetableImport.fromJson(_object(decoded, 'JSON 根节点'));
   }
 
   static SemesterConfig _readConfig(Map<String, dynamic> input) {
