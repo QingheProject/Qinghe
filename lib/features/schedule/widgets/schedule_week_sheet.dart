@@ -115,7 +115,6 @@ class _WeekSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final text = Theme.of(context).textTheme;
     final showBack = onBackToCurrentWeek != null && selectedWeek != currentWeek;
 
@@ -131,15 +130,7 @@ class _WeekSheet extends StatelessWidget {
           ),
       ],
       children: [
-        Row(
-          children: [
-            Text('每周一张缩略课表', style: text.labelSmall),
-            const Spacer(),
-            _LegendDot(color: colors.accent, label: '本周'),
-            const SizedBox(width: AppSpace.sm),
-            _LegendDot(color: colors.accentSoft, label: '有课'),
-          ],
-        ),
+        Text('每周一张缩略课表', style: text.labelSmall),
         const SizedBox(height: AppSpace.sm),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -174,30 +165,6 @@ class _WeekSheet extends StatelessWidget {
             );
           },
         ),
-      ],
-    );
-  }
-}
-
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: text.labelSmall),
       ],
     );
   }

@@ -223,14 +223,13 @@ void main() {
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
 
-    // 图例说明颜色含义。
     // 抽屉用统一的 AppSheet 外壳，标题与关闭按钮由它提供。
     expect(find.byType(AppSheet), findsOneWidget);
     expect(find.text('切换周次'), findsOneWidget);
     expect(find.byTooltip('关闭'), findsOneWidget);
     expect(find.text('每周一张缩略课表'), findsOneWidget);
-    expect(find.text('有课'), findsOneWidget);
-    expect(find.text('本周'), findsOneWidget);
+    expect(find.text('有课'), findsNothing);
+    expect(find.text('本周'), findsNothing);
 
     // 单周有课、双周没课，缩略数据跟着周次变化。
     expect(find.bySemanticsLabel(RegExp('第 13 周.*1 节课.*本周')), findsOneWidget);
