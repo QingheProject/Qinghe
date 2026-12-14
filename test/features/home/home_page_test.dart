@@ -311,9 +311,16 @@ void main() {
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('绩点'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final gradesTitle = find.text('个人成绩');
+    final entryX = tester.getCenter(gradesTitle).dx;
+    final route = ModalRoute.of(tester.element(gradesTitle))!;
+    expect(route.transitionDuration, Get.defaultTransitionDuration);
     await tester.pumpAndSettle();
+    expect(entryX, greaterThan(tester.getCenter(gradesTitle).dx));
     expect(find.text('示例课程'), findsOneWidget);
-    expect(find.text('个人成绩'), findsOneWidget);
+    expect(gradesTitle, findsOneWidget);
     expect(find.text('课程学分合计'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

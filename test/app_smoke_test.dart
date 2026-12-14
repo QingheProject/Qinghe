@@ -581,7 +581,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('外观可切换深浅模式并保留旧配色', (tester) async {
+  testWidgets('外观可切换深浅模式并保留旧配色，使用默认侧滑时长', (tester) async {
     SharedPreferences.setMockInitialValues({
       'appearance_accent_tone': 'violet',
     });
@@ -614,6 +614,9 @@ void main() {
     expect(tester.getRect(darkOption), initialBounds);
     expect(appearance.accentTone.value, AppAccentTone.violet);
     final themeContext = tester.element(find.text('主题'));
+    final route = ModalRoute.of(themeContext) as GetPageRoute<void>;
+    expect(route.transition, Transition.rightToLeft);
+    expect(route.transitionDuration, Get.defaultTransitionDuration);
     final appliedColors = Theme.of(themeContext).extension<AppColors>()!;
     expect(
       appliedColors.accent,

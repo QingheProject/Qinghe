@@ -46,43 +46,36 @@ abstract final class AppPages {
       name: AppRoutes.appearance,
       page: AppearancePage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.scheduleAppearance,
       page: ScheduleAppearancePage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.studentProfile,
       page: () => StudentProfilePage(firstRun: Get.arguments == true),
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.schoolPicker,
       page: () => SchoolPickerPage(selected: '${Get.arguments ?? ''}'),
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.timetableImport,
       page: () => TimetableImportPage(firstRun: Get.arguments == true),
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.reminders,
       page: ReminderSettingsPage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.about,
       page: AboutPage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.addLesson,
@@ -98,13 +91,11 @@ abstract final class AppPages {
         return const AddLessonPage(weekday: 1, period: 1);
       },
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.jsonImport,
       page: JsonImportPage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.semesterConfig,
@@ -119,19 +110,16 @@ abstract final class AppPages {
         );
       },
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.exams,
       page: ExamListPage.new,
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
     GetPage<void>(
       name: AppRoutes.jwxtImport,
       page: () => JwxtImportPage(source: Get.arguments as SchoolSource),
       transition: Transition.rightToLeft,
-      transitionDuration: AppMotion.medium,
     ),
   ];
 }

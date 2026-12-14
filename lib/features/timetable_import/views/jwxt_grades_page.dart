@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
@@ -18,8 +19,10 @@ Future<void> openJwxtGradesPage(
   required double? gpaMaximum,
 }) {
   return Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (_) => JwxtGradesPage(
+    GetPageRoute<void>(
+      transition: Transition.rightToLeft,
+      transitionDuration: Get.defaultTransitionDuration,
+      page: () => JwxtGradesPage(
         semester: semester,
         grades: grades,
         gpaMaximum: gpaMaximum,
