@@ -263,6 +263,108 @@ void main() {
     );
   });
 
+  testWidgets('日课表在回弹空白里显示文字提示并支持双向跳转', (tester) async {
+    final controller = await _boot(tester);
+    await tester.tap(find.byKey(const ValueKey('schedule-view-day')));
+    await tester.pumpAndSettle();
+
+    final list = find.byKey(const ValueKey('schedule-day-list'));
+    final position = tester.widget<ListView>(list).controller!.position;
+    expect(position.physics, isA<BouncingScrollPhysics>());
+    Finder section(DateTime date) => find.byKey(
+      ValueKey('schedule-day-section-${date.year}${date.month}${date.day}'),
+    );
+    Finder emptyDay(DateTime date) => find.descendant(
+      of: section(date),
+      matching: find.byKey(const ValueKey('schedule-day-empty')),
+    );
+    Future<void> pull(double dy) async {
+      await tester.drag(list, Offset(0, dy));
+      await tester.pumpAndSettle();
+    }
+
+    Future<TestGesture> startPull(double dy) async {
+      final gesture = await tester.startGesture(tester.getCenter(list));
+      await gesture.moveBy(Offset(0, dy / 2));
+      await tester.pump();
+      await gesture.moveBy(Offset(0, dy / 2));
+      await tester.pump();
+      return gesture;
+    }
+
+    final first = _monday.subtract(const Duration(days: 3));
+    final last = _monday.add(Duration(days: _config().weekCount * 7 + 2));
+    expect(controller.dayRangeStart, first);
+    expect(controller.dayRangeEnd, last);
+
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    expect(emptyDay(first), findsOneWidget);
+    final firstPull = await startPull(120);
+    expect(position.pixels, lessThan(position.minScrollExtent));
+    final topHint = find.text('再拉一次跳到底部');
+    expect(
+      tester.getTopLeft(topHint).dy,
+      greaterThan(tester.getTopLeft(list).dy),
+    );
+    expect(
+      tester.getBottomLeft(topHint).dy,
+      lessThan(tester.getTopLeft(section(first)).dy),
+    );
+    await firstPull.up();
+    await tester.pumpAndSettle();
+    expect(position.pixels, position.minScrollExtent);
+    expect(find.text('再拉一次跳到底部'), findsNothing);
+
+    // 滚回内容区会重置连续拉动的计数。
+    await pull(-100);
+    expect(find.text('再拉一次跳到底部'), findsNothing);
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    await pull(100);
+    expect(position.pixels, position.minScrollExtent);
+
+    final secondPull = await startPull(120);
+    expect(find.text('松手跳到底部'), findsOneWidget);
+    await secondPull.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(position.pixels, greaterThan(position.minScrollExtent));
+    expect(position.pixels, lessThan(position.maxScrollExtent));
+    await tester.pumpAndSettle();
+    expect(position.pixels, position.maxScrollExtent);
+    expect(emptyDay(last), findsOneWidget);
+    final bottomPull = await startPull(-120);
+    expect(position.pixels, greaterThan(position.maxScrollExtent));
+    final bottomHint = find.text('再拉一次回到顶部');
+    expect(
+      tester.getTopLeft(bottomHint).dy,
+      greaterThan(tester.getBottomLeft(section(last)).dy),
+    );
+    final bottomPadding = tester
+        .widget<ListView>(list)
+        .padding!
+        .resolve(TextDirection.ltr)
+        .bottom;
+    expect(
+      tester.getBottomLeft(bottomHint).dy,
+      lessThan(tester.getBottomLeft(list).dy - bottomPadding),
+    );
+    await bottomPull.up();
+    await tester.pumpAndSettle();
+    expect(position.pixels, position.maxScrollExtent);
+    expect(find.text('再拉一次回到顶部'), findsNothing);
+    final returnPull = await startPull(-120);
+    expect(find.text('松手回到顶部'), findsOneWidget);
+    await returnPull.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(position.pixels, greaterThan(position.minScrollExtent));
+    expect(position.pixels, lessThan(position.maxScrollExtent));
+    await tester.pumpAndSettle();
+    expect(position.pixels, position.minScrollExtent);
+  });
+
   testWidgets('日视图小标题随滚动淡出和恢复，顶栏日期留在原位', (tester) async {
     final controller = await _boot(tester);
 

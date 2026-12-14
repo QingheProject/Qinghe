@@ -61,8 +61,15 @@ class ScheduleDayView extends StatefulWidget {
   State<ScheduleDayView> createState() => _ScheduleDayViewState();
 }
 
+enum _DayEdge { top, bottom }
+
 class _ScheduleDayViewState extends State<ScheduleDayView> {
+  static const _minEdgePull = 24.0;
   final ScrollController _list = ScrollController();
+  _DayEdge? _lastPull;
+  double _pullDistance = 0;
+  final _edgeHint = ValueNotifier<(_DayEdge, String)?>(null);
+
   late List<double> _heights;
   late List<double> _offsets;
 
@@ -136,6 +143,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   void dispose() {
     _list.removeListener(_onScroll);
     _list.dispose();
+    _edgeHint.dispose();
     _titleOpacity.dispose();
     super.dispose();
   }
@@ -238,6 +246,9 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   }
 
   void _scrollTo(double target, {required bool animate}) {
+    _lastPull = null;
+    _pullDistance = 0;
+    _updateEdgeHint();
     _syncing = true;
     _titleOpacity.value = 1;
     if (animate) {
@@ -260,6 +271,72 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
     }
   }
 
+  bool _trackEdgePull(ScrollNotification notification) {
+    if (_syncing || notification.depth != 0) return false;
+    if (notification is ScrollUpdateNotification &&
+        notification.dragDetails != null) {
+      final metrics = notification.metrics;
+      final edge = metrics.pixels.clamp(
+        metrics.minScrollExtent,
+        metrics.maxScrollExtent,
+      );
+      _pullDistance = metrics.pixels - edge;
+      if (!metrics.atEdge && !metrics.outOfRange) _lastPull = null;
+      _updateEdgeHint();
+    }
+    return false;
+  }
+
+  void _updateEdgeHint() {
+    final edge = _pullDistance == 0
+        ? _lastPull
+        : (_pullDistance < 0 ? _DayEdge.top : _DayEdge.bottom);
+    if (edge == null) {
+      _edgeHint.value = null;
+      return;
+    }
+    final destination = edge == _DayEdge.top ? '跳到底部' : '回到顶部';
+    final reached = _pullDistance.abs() >= _minEdgePull;
+    final text = reached && edge == _lastPull
+        ? '松手$destination'
+        : reached || edge == _lastPull
+        ? '再拉一次$destination'
+        : '继续往外拉';
+    _edgeHint.value = (edge, text);
+  }
+
+  void _finishEdgePull() {
+    final pull = _pullDistance <= -_minEdgePull
+        ? _DayEdge.top
+        : _pullDistance >= _minEdgePull
+        ? _DayEdge.bottom
+        : null;
+    final shouldJump = pull != null && _lastPull == pull;
+    _pullDistance = 0;
+    if (pull != null) _lastPull = shouldJump ? null : pull;
+    _updateEdgeHint();
+    if (!shouldJump) return;
+    // 等手势结束后滚动，避免与松手时的回弹争用滚动位置。
+    Future<void>.microtask(() {
+      if (!mounted || !_list.hasClients || _syncing) return;
+      final position = _list.position;
+      // 日程的高度不一，使用已计算的区块高度求出准确的列表末尾。
+      final bottom = math.max(
+        position.minScrollExtent,
+        _offsets.last +
+            _heights.last +
+            _listTopPadding +
+            MediaQuery.paddingOf(context).bottom +
+            _listBottomGap -
+            position.viewportDimension,
+      );
+      _scrollTo(
+        pull == _DayEdge.top ? bottom : position.minScrollExtent,
+        animate: true,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final count = _controller.dayPageCount;
@@ -267,83 +344,145 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
     final bottomBar = MediaQuery.paddingOf(context).bottom;
     final bottomPadding = bottomBar + _listBottomGap;
 
-    return Stack(
-      key: const ValueKey('schedule-day-view'),
-      children: [
-        ListView.builder(
-          key: const ValueKey('schedule-day-list'),
-          controller: _list,
-          padding: EdgeInsets.only(
-            top: _listTopPadding,
-            bottom: bottomPadding,
-          ),
-          itemCount: count,
-          // 长距离滚动时按已知高度定位，跳过视口之外的日期。
-          itemExtentBuilder: (page, _) =>
-              page < _heights.length ? _heights[page] : null,
-          itemBuilder: (context, page) {
-            final pageDate = _controller.dateForPage(page);
-            return _DaySection(
-              key: ValueKey(
-                'schedule-day-section-'
-                '${pageDate.year}${pageDate.month}${pageDate.day}',
+    return Listener(
+      onPointerDown: (_) => _pullDistance = 0,
+      onPointerUp: (_) => _finishEdgePull(),
+      onPointerCancel: (_) {
+        _lastPull = null;
+        _pullDistance = 0;
+        _updateEdgeHint();
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _trackEdgePull,
+        child: Stack(
+          key: const ValueKey('schedule-day-view'),
+          children: [
+            ListView.builder(
+              key: const ValueKey('schedule-day-list'),
+              controller: _list,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
               ),
-              date: pageDate,
-              controller: _controller,
-              colorScheme: widget.colorScheme,
-              saturation: widget.saturation,
-              isToday: pageDate == _controller.today,
-              isWeekend: pageDate.weekday >= DateTime.saturday,
-              titleOpacity: page == _leadingPage ? _titleOpacity : null,
-              isLastPage: page == count - 1,
-            );
-          },
-        ),
-        // 顶部虚化：只用渐变淡出，不用整宽模糊（模糊层在滚动时非常耗性能）。
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 14,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              key: const ValueKey('schedule-day-top-scrim'),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    context.colors.canvas.withValues(alpha: 0.94),
-                    context.colors.canvas.withValues(alpha: 0),
-                  ],
+              padding: EdgeInsets.only(
+                top: _listTopPadding,
+                bottom: bottomPadding,
+              ),
+              itemCount: count,
+              // 长距离滚动时按已知高度定位，跳过视口之外的日期。
+              itemExtentBuilder: (page, _) =>
+                  page < _heights.length ? _heights[page] : null,
+              itemBuilder: (context, page) {
+                final pageDate = _controller.dateForPage(page);
+                return _DaySection(
+                  key: ValueKey(
+                    'schedule-day-section-'
+                    '${pageDate.year}${pageDate.month}${pageDate.day}',
+                  ),
+                  date: pageDate,
+                  controller: _controller,
+                  colorScheme: widget.colorScheme,
+                  saturation: widget.saturation,
+                  isToday: pageDate == _controller.today,
+                  isWeekend: pageDate.weekday >= DateTime.saturday,
+                  titleOpacity: page == _leadingPage ? _titleOpacity : null,
+                  isLastPage: page == count - 1,
+                );
+              },
+            ),
+            // 顶部虚化：只用渐变淡出，不用整宽模糊（模糊层在滚动时非常耗性能）。
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 14,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const ValueKey('schedule-day-top-scrim'),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        context.colors.canvas.withValues(alpha: 0.94),
+                        context.colors.canvas.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-        // 底部虚化：内容滚到底栏后面时逐渐淡出。
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: bottomBar + 40,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              key: const ValueKey('schedule-day-bottom-scrim'),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    context.colors.canvas.withValues(alpha: 0),
-                    context.colors.canvas.withValues(alpha: 0.94),
-                  ],
+            // 底部虚化：内容滚到底栏后面时逐渐淡出。
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: bottomBar + 40,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const ValueKey('schedule-day-bottom-scrim'),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        context.colors.canvas.withValues(alpha: 0),
+                        context.colors.canvas.withValues(alpha: 0.94),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<(_DayEdge, String)?>(
+                  valueListenable: _edgeHint,
+                  builder: (context, hint, _) {
+                    if (hint == null) return const SizedBox.shrink();
+                    final (edge, label) = hint;
+                    final atTop = edge == _DayEdge.top;
+                    return AnimatedBuilder(
+                      animation: _list,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ),
+                      ),
+                      builder: (context, child) {
+                        if (!_list.hasClients) return const SizedBox.shrink();
+                        final position = _list.position;
+                        final gap = atTop
+                            ? position.minScrollExtent - position.pixels
+                            : position.pixels - position.maxScrollExtent;
+                        if (gap < 16) {
+                          return const SizedBox.shrink();
+                        }
+                        return Stack(
+                          children: [
+                            Positioned(
+                              top: atTop ? _listTopPadding : null,
+                              bottom: atTop ? null : bottomPadding,
+                              left: AppSpace.md,
+                              right: AppSpace.md,
+                              height: gap,
+                              child: Center(child: child),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

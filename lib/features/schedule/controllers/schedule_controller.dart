@@ -13,6 +13,8 @@ typedef ScheduleClock = DateTime Function();
 enum ScheduleViewMode { day, week }
 
 class ScheduleController extends GetxController {
+  static const _dayBuffer = Duration(days: 3);
+
   ScheduleController(this._repository, {ScheduleClock clock = DateTime.now})
     : _clock = clock {
     final now = _clock();
@@ -126,11 +128,13 @@ class ScheduleController extends GetxController {
 
   bool get isCurrentDate => displayedDate == today;
 
-  /// 日视图可左右滑动的范围：整个学期；没有课表时以今天为中心前后各一年。
+  /// 日视图涵盖整个学期，首尾各留三天。
   DateTime get dayRangeStart {
     final config = activeTimetable?.config;
-    if (config != null) return _dateOnly(config.week1Monday);
-    return today.subtract(const Duration(days: 365));
+    if (config != null) {
+      return _dateOnly(config.week1Monday).subtract(_dayBuffer);
+    }
+    return today.subtract(const Duration(days: 365) + _dayBuffer);
   }
 
   DateTime get dayRangeEnd {
@@ -138,9 +142,9 @@ class ScheduleController extends GetxController {
     if (config != null) {
       return _dateOnly(
         config.week1Monday,
-      ).add(Duration(days: config.weekCount * 7 - 1));
+      ).add(Duration(days: config.weekCount * 7 - 1) + _dayBuffer);
     }
-    return today.add(const Duration(days: 365));
+    return today.add(const Duration(days: 365) + _dayBuffer);
   }
 
   /// 日视图一共有多少页（一天一页）。
