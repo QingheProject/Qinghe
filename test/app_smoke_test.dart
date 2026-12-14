@@ -183,10 +183,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsNothing);
 
-    final todayHeader = tester.getSize(
-      find.byKey(const ValueKey('schedule-today-header')),
+    final todayHeader = find.byKey(const ValueKey('schedule-today-header'));
+    final headerSize = tester.getSize(todayHeader);
+    expect(headerSize.width, headerSize.height);
+    final headerDecoration =
+        tester.widget<AnimatedContainer>(todayHeader).decoration
+            as BoxDecoration;
+    expect(
+      headerDecoration.color,
+      AppColors.light.accent.withValues(alpha: 0.88),
     );
-    expect(todayHeader.width, todayHeader.height);
+    final todayColumn = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('schedule-today-column')),
+    );
+    expect(
+      (todayColumn.decoration as BoxDecoration).color,
+      AppColors.light.accentSoft,
+    );
+
 
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
     await tester.pumpAndSettle();
@@ -657,6 +671,18 @@ void main() {
     expect(find.text('暮紫'), findsNothing);
     expect(find.text('底栏样式'), findsOneWidget);
     expect(find.text('仅文字'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
+    await tester.pumpAndSettle();
+    final todayHeader = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey('schedule-today-header')),
+    );
+    expect(
+      (todayHeader.decoration as BoxDecoration).color,
+      appliedColors.accent,
+    );
   });
 
   testWidgets('底栏样式和动画实时切换并保存，贴底模式保留系统安全区', (tester) async {

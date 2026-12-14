@@ -142,6 +142,13 @@ class _DayCell extends StatelessWidget {
     final level = count.clamp(0, _greens.length - 1);
     final label = '${isToday ? '今天，' : ''}${date.month}月${date.day}日，$count 次课';
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final swatch = DecoratedBox(
+      decoration: BoxDecoration(
+        color: _greens[level],
+        borderRadius: BorderRadius.circular(isToday ? 3 : AppRadius.xs),
+      ),
+    );
     return Semantics(
       container: true,
       label: label,
@@ -165,15 +172,23 @@ class _DayCell extends StatelessWidget {
               ).textTheme.labelMedium?.copyWith(color: colors.canvas),
               child: AspectRatio(
                 aspectRatio: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _greens[level],
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
-                    border: isToday
-                        ? Border.all(color: const Color(0xFF102E20), width: 2)
-                        : null,
-                  ),
-                ),
+                child: isToday
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                          border: Border.all(
+                            color: dark
+                                ? const Color(0xFFB8E4C5)
+                                : const Color(0xFF102E20),
+                            width: 2,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: swatch,
+                        ),
+                      )
+                    : swatch,
               ),
             ),
           ),

@@ -542,9 +542,8 @@ class _DayLabel extends StatelessWidget {
               duration: AppMotion.of(context, AppMotion.fast),
               curve: AppMotion.emphasized,
               decoration: BoxDecoration(
-                // 选中日期只做轻微透明底色，不加投影，避免在顶栏上显得沉重。
                 color: today
-                    ? colors.accent.withValues(alpha: dark ? 0.72 : 0.88)
+                    ? colors.accent.withValues(alpha: dark ? 1 : 0.88)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
@@ -748,7 +747,7 @@ class _WeekGrid extends StatelessWidget {
                       child: DecoratedBox(
                         key: const ValueKey('schedule-today-column'),
                         decoration: BoxDecoration(
-                          color: colors.accentSoft.withValues(alpha: 0.55),
+                          color: colors.accentSoft,
                           borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                       ),

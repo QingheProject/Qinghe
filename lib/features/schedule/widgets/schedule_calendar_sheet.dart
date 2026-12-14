@@ -195,10 +195,12 @@ class _CalendarDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final dark = theme.brightness == Brightness.dark;
     final Color foreground;
     if (isSelected) {
-      foreground = colors.onAccent;
+      foreground = dark ? colors.onAccent : colors.ink;
     } else if (!inMonth) {
       foreground = colors.inkFaint.withValues(alpha: 0.55);
     } else if (isToday) {
@@ -231,7 +233,7 @@ class _CalendarDay extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: isSelected
                       ? BoxDecoration(
-                          color: colors.accent,
+                          color: dark ? colors.accent : colors.accentSoft,
                           shape: BoxShape.circle,
                         )
                       : null,
@@ -255,7 +257,7 @@ class _CalendarDay extends StatelessWidget {
                     color: !hasArrangement || !inMonth
                         ? Colors.transparent
                         : isSelected
-                        ? colors.onAccent.withValues(alpha: 0.75)
+                        ? (dark ? foreground : colors.accent)
                         : colors.inkFaint.withValues(alpha: 0.5),
                   ),
                 ),

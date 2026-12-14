@@ -239,7 +239,27 @@ void main() {
 
     expectWeekDates();
     expect(find.bySemanticsLabel('2026年10月26日，星期一'), findsOneWidget);
-    expect(find.bySemanticsLabel('今天，11月20日，2 次课'), findsOneWidget);
+    final today = find.bySemanticsLabel('今天，11月20日，2 次课');
+    expect(today, findsOneWidget);
+    final todayBoxes = find.descendant(
+      of: today,
+      matching: find.byType(DecoratedBox),
+    );
+    expect(todayBoxes, findsNWidgets(2));
+    final outline =
+        tester.widget<DecoratedBox>(todayBoxes.first).decoration
+            as BoxDecoration;
+    final swatch =
+        tester.widget<DecoratedBox>(todayBoxes.last).decoration
+            as BoxDecoration;
+    final border = (outline.border! as Border).top;
+    expect(border.color.computeLuminance(), greaterThan(0.5));
+    expect(swatch.color, const Color(0xFF77BD91));
+    expect(
+      tester.getRect(todayBoxes.last).left -
+          tester.getRect(todayBoxes.first).left,
+      greaterThan(border.width),
+    );
     semantics.dispose();
     await tester.tap(cells.first);
     await tester.pump();
