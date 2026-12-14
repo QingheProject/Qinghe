@@ -52,4 +52,26 @@ void main() {
     await controller.save(school: '另一所大学', nickname: '小禾');
     expect(controller.grade, '2024级');
   });
+
+  test('图库头像与背景图片路径持久化，并可清空回退到内置样式', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = StudentProfileController();
+    await controller.load();
+    expect(controller.avatarImagePath, isEmpty);
+    expect(controller.backgroundImagePath, isEmpty);
+
+    await controller.saveAvatarImage('/data/profile_images/avatar_1.jpg');
+    await controller.saveBackgroundImage('/data/profile_images/bg_1.png');
+    final reloaded = StudentProfileController();
+    await reloaded.load();
+    expect(reloaded.avatarImagePath, '/data/profile_images/avatar_1.jpg');
+    expect(reloaded.backgroundImagePath, '/data/profile_images/bg_1.png');
+
+    await reloaded.saveAvatarImage(null);
+    await reloaded.saveBackgroundImage('');
+    final cleared = StudentProfileController();
+    await cleared.load();
+    expect(cleared.avatarImagePath, isEmpty);
+    expect(cleared.backgroundImagePath, isEmpty);
+  });
 }

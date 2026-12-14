@@ -49,6 +49,8 @@ class ProfilePage extends StatelessWidget {
                 avatarIcon: profile.avatarIcon,
                 avatarColor: profile.avatarColor,
                 backgroundIndex: profile.backgroundIndex,
+                avatarImagePath: profile.avatarImagePath,
+                backgroundImagePath: profile.backgroundImagePath,
                 onEdit: editProfile,
               ),
             ),

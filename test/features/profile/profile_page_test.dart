@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -74,6 +76,44 @@ void main() {
     expect(profile.grade, '2025级');
     expect(profile.avatarIcon, 5);
     expect(profile.backgroundIndex, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('我的页可以显示图库头像与背景，编辑面板提供图库入口', (tester) async {
+    final imagePath = File(
+      'assets/images/profile_cover_dawn.png',
+    ).absolute.path;
+    SharedPreferences.setMockInitialValues({
+      'onboarding_completed': true,
+      'student_profile_v1': ['西南科技大学', '小禾', '2024级'],
+      'student_profile_avatar_image_v1': imagePath,
+      'student_profile_background_image_v1': imagePath,
+    });
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(430, 1200);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is FileImage,
+      ),
+      findsNWidgets(2),
+    );
+    await tester.tap(find.byKey(const ValueKey('profile-card')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('profile-avatar-gallery')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('profile-background-gallery')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

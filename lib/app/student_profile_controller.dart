@@ -5,9 +5,13 @@ class StudentProfileController extends GetxService {
   static const _key = 'student_profile_v1';
   static const _avatarKey = 'student_profile_avatar_v1';
   static const _backgroundKey = 'student_profile_background_v1';
+  static const _avatarImageKey = 'student_profile_avatar_image_v1';
+  static const _backgroundImageKey = 'student_profile_background_image_v1';
   final _profile = const (school: '', nickname: '', grade: '').obs;
   final _avatar = const (icon: 0, color: 0).obs;
   final _background = 0.obs;
+  final _avatarImage = ''.obs;
+  final _backgroundImage = ''.obs;
 
   String get school => _profile.value.school;
   String get nickname => _profile.value.nickname;
@@ -21,6 +25,12 @@ class StudentProfileController extends GetxService {
 
   /// 个人主页背景图索引，对应 `ProfileCover.assets`。
   int get backgroundIndex => _background.value;
+
+  /// 从图库选择的自定义头像路径；为空时使用内置图形头像。
+  String get avatarImagePath => _avatarImage.value;
+
+  /// 从图库选择的自定义背景路径；为空时使用内置背景图。
+  String get backgroundImagePath => _backgroundImage.value;
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
@@ -44,6 +54,8 @@ class StudentProfileController extends GetxService {
     if (background != null && background >= 0) {
       _background.value = background;
     }
+    _avatarImage.value = preferences.getString(_avatarImageKey) ?? '';
+    _backgroundImage.value = preferences.getString(_backgroundImageKey) ?? '';
   }
 
   Future<void> save({
@@ -77,5 +89,38 @@ class StudentProfileController extends GetxService {
     final saved = await preferences.setInt(_backgroundKey, index);
     if (!saved) throw const FormatException('背景保存失败，请重试。');
     _background.value = index;
+  }
+
+  Future<void> saveAvatarImage(String? path) async {
+    await _saveImagePath(
+      key: _avatarImageKey,
+      path: path,
+      target: _avatarImage,
+      failure: '头像保存失败，请重试。',
+    );
+  }
+
+  Future<void> saveBackgroundImage(String? path) async {
+    await _saveImagePath(
+      key: _backgroundImageKey,
+      path: path,
+      target: _backgroundImage,
+      failure: '背景保存失败，请重试。',
+    );
+  }
+
+  Future<void> _saveImagePath({
+    required String key,
+    required String? path,
+    required RxString target,
+    required String failure,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final value = path?.trim() ?? '';
+    final saved = value.isEmpty
+        ? !preferences.containsKey(key) || await preferences.remove(key)
+        : await preferences.setString(key, value);
+    if (!saved) throw FormatException(failure);
+    target.value = value;
   }
 }

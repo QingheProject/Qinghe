@@ -14,6 +14,8 @@ class ProfileHeader extends StatelessWidget {
     required this.avatarIcon,
     required this.avatarColor,
     required this.backgroundIndex,
+    this.avatarImagePath = '',
+    this.backgroundImagePath = '',
     required this.onEdit,
     super.key,
   });
@@ -24,6 +26,8 @@ class ProfileHeader extends StatelessWidget {
   final int avatarIcon;
   final int avatarColor;
   final int backgroundIndex;
+  final String avatarImagePath;
+  final String backgroundImagePath;
   final VoidCallback onEdit;
 
   @override
@@ -48,9 +52,9 @@ class ProfileHeader extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: Image.asset(
-                ProfileCover.assetOf(backgroundIndex),
-                fit: BoxFit.cover,
+              child: ProfileCoverImage(
+                backgroundIndex: backgroundIndex,
+                imagePath: backgroundImagePath,
               ),
             ),
             Positioned.fill(
@@ -123,6 +127,7 @@ class ProfileHeader extends StatelessWidget {
                       StudentAvatar(
                         iconIndex: avatarIcon,
                         colorIndex: avatarColor,
+                        imagePath: avatarImagePath,
                         size: 66,
                         outlineColor: Colors.white.withValues(alpha: 0.7),
                         outlineWidth: 2,

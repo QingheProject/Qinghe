@@ -1,14 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 个人头像：圆角方块内放一个可选图形，底色取课程色板。
+/// 个人头像：支持内置图形头像与从图库选择的自定义图片。
 class StudentAvatar extends StatelessWidget {
   const StudentAvatar({
     required this.iconIndex,
     required this.colorIndex,
+    this.imagePath = '',
     this.size = 56,
     this.onTap,
     this.semanticLabel,
@@ -19,6 +22,7 @@ class StudentAvatar extends StatelessWidget {
 
   final int iconIndex;
   final int colorIndex;
+  final String imagePath;
   final double size;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -42,42 +46,54 @@ class StudentAvatar extends StatelessWidget {
     final radius = BorderRadius.circular(size * 0.34);
     final icon =
         AppIcons.avatarChoices[iconIndex % AppIcons.avatarChoices.length];
+    final border = Border.all(
+      color: outlineColor ?? foreground.withValues(alpha: 0.18),
+      width: outlineColor == null ? 1 : outlineWidth,
+    );
+
+    final iconBody = Center(
+      child: AnimatedSwitcher(
+        duration: AppMotion.of(context, AppMotion.fast),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: animation.drive(
+              Tween<double>(
+                begin: 0.82,
+                end: 1,
+              ).chain(CurveTween(curve: AppMotion.springOut)),
+            ),
+            child: child,
+          ),
+        ),
+        child: Icon(
+          icon,
+          key: ValueKey('$iconIndex-$colorIndex'),
+          size: size * 0.44,
+          color: foreground,
+        ),
+      ),
+    );
 
     final body = AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.medium),
       curve: AppMotion.emphasized,
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: background,
+      decoration: BoxDecoration(color: background, borderRadius: radius),
+      foregroundDecoration: BoxDecoration(borderRadius: radius, border: border),
+      child: ClipRRect(
         borderRadius: radius,
-        border: Border.all(
-          color: outlineColor ?? foreground.withValues(alpha: 0.18),
-          width: outlineColor == null ? 1 : outlineWidth,
-        ),
-      ),
-      child: Center(
-        child: AnimatedSwitcher(
-          duration: AppMotion.of(context, AppMotion.fast),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: animation.drive(
-                Tween<double>(
-                  begin: 0.82,
-                  end: 1,
-                ).chain(CurveTween(curve: AppMotion.springOut)),
+        child: imagePath.isEmpty
+            ? iconBody
+            : Image.file(
+                File(imagePath),
+                key: ValueKey(imagePath),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => iconBody,
               ),
-              child: child,
-            ),
-          ),
-          child: Icon(
-            icon,
-            key: ValueKey('$iconIndex-$colorIndex'),
-            size: size * 0.44,
-            color: foreground,
-          ),
-        ),
       ),
     );
 

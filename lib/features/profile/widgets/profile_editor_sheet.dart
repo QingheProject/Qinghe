@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
@@ -13,6 +16,7 @@ import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/widgets/student_avatar.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_cover.dart';
+import 'package:qinghe_app/services/profile_image_store.dart';
 
 /// 个人信息编辑面板：头像、背景图、昵称、学校与年级，保存后立即生效。
 Future<bool?> showProfileEditorSheet(BuildContext context) {
@@ -39,7 +43,13 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
       _profile.avatarColor %
       CoursePalette.colors(CourseColorScheme.qinghe).length;
   late int _background = _profile.backgroundIndex % ProfileCover.assets.length;
+  late String _avatarImagePath = _profile.avatarImagePath;
+  late String _backgroundImagePath = _profile.backgroundImagePath;
+  bool _avatarImageChanged = false;
+  bool _backgroundImageChanged = false;
+  bool _picking = false;
   bool _saving = false;
+  final _picker = ImagePicker();
 
   @override
   void dispose() {
@@ -58,10 +68,69 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
     setState(() => _school = picked);
   }
 
+  Future<void> _pickAvatarImage() async {
+    await _pickImage(
+      onPicked: (path) {
+        setState(() {
+          _avatarImagePath = path;
+          _avatarImageChanged = true;
+        });
+      },
+      maxWidth: 1024,
+      maxHeight: 1024,
+    );
+  }
+
+  Future<void> _pickBackgroundImage() async {
+    await _pickImage(
+      onPicked: (path) {
+        setState(() {
+          _backgroundImagePath = path;
+          _backgroundImageChanged = true;
+        });
+      },
+      maxWidth: 1920,
+      maxHeight: 1200,
+    );
+  }
+
+  Future<void> _pickImage({
+    required ValueChanged<String> onPicked,
+    required double maxWidth,
+    required double maxHeight,
+  }) async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        imageQuality: 88,
+      );
+      if (!mounted || picked == null) return;
+      onPicked(picked.path);
+    } on Exception {
+      if (mounted) showAppToast(context, '无法从图库选择图片，请重试。');
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
+      final avatarImage = _avatarImageChanged && _avatarImagePath.isNotEmpty
+          ? await ProfileImageStore.persist(_avatarImagePath, prefix: 'avatar')
+          : _avatarImagePath;
+      final backgroundImage =
+          _backgroundImageChanged && _backgroundImagePath.isNotEmpty
+          ? await ProfileImageStore.persist(
+              _backgroundImagePath,
+              prefix: 'background',
+            )
+          : _backgroundImagePath;
       await _profile.save(
         school: _school.trim(),
         nickname: _nickname.text.trim(),
@@ -69,6 +138,8 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
       );
       await _profile.saveAvatar(icon: _icon, color: _color);
       await _profile.saveBackground(_background);
+      await _profile.saveAvatarImage(avatarImage);
+      await _profile.saveBackgroundImage(backgroundImage);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on Exception {
@@ -99,7 +170,12 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
         children: [
           Row(
             children: [
-              StudentAvatar(iconIndex: _icon, colorIndex: _color, size: 64),
+              StudentAvatar(
+                iconIndex: _icon,
+                colorIndex: _color,
+                imagePath: _avatarImagePath,
+                size: 64,
+              ),
               const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Column(
@@ -107,7 +183,7 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                   children: [
                     Text('头像', style: text.titleMedium),
                     const SizedBox(height: 2),
-                    Text('选择下面的图形和底色', style: text.bodySmall),
+                    Text('选择图形、底色，或从图库选一张照片', style: text.bodySmall),
                   ],
                 ),
               ),
@@ -137,7 +213,11 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                         key: ValueKey('profile-avatar-icon-$index'),
                         icon: AppIcons.avatarChoices[index],
                         selected: index == _icon,
-                        onTap: () => setState(() => _icon = index),
+                        onTap: () => setState(() {
+                          _icon = index;
+                          _avatarImagePath = '';
+                          _avatarImageChanged = false;
+                        }),
                       ),
                   ],
                 ),
@@ -151,9 +231,62 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                         key: ValueKey('profile-avatar-color-$index'),
                         color: _toneColor(context, index),
                         selected: index == _color,
-                        onTap: () => setState(() => _color = index),
+                        onTap: () => setState(() {
+                          _color = index;
+                          _avatarImagePath = '';
+                          _avatarImageChanged = false;
+                        }),
                       ),
                   ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                Pressable(
+                  key: const ValueKey('profile-avatar-gallery'),
+                  color: _avatarImagePath.isEmpty
+                      ? colors.surface
+                      : colors.accentSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  semanticLabel: _avatarImagePath.isEmpty
+                      ? '从图库选择头像'
+                      : '更换图库头像',
+                  selected: _avatarImagePath.isNotEmpty,
+                  onTap: _saving || _picking ? null : _pickAvatarImage,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.sm,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            AppIcons.gallery,
+                            size: 18,
+                            color: _avatarImagePath.isEmpty
+                                ? colors.inkMuted
+                                : colors.accent,
+                          ),
+                          const SizedBox(width: AppSpace.sm),
+                          Flexible(
+                            child: Text(
+                              _avatarImagePath.isEmpty
+                                  ? '从图库选择头像'
+                                  : '已选择图库头像，点击更换',
+                              textAlign: TextAlign.center,
+                              style: text.labelMedium?.copyWith(
+                                color: _avatarImagePath.isEmpty
+                                    ? colors.inkMuted
+                                    : colors.accent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -167,19 +300,27 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
               for (var index = 0; index < ProfileCover.assets.length; index++)
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      right: index == ProfileCover.assets.length - 1
-                          ? 0
-                          : AppSpace.sm,
-                    ),
+                    padding: EdgeInsets.only(right: AppSpace.sm),
                     child: _BackgroundChoice(
                       key: ValueKey('profile-background-$index'),
                       index: index,
-                      selected: index == _background,
-                      onTap: () => setState(() => _background = index),
+                      selected:
+                          _backgroundImagePath.isEmpty && index == _background,
+                      onTap: () => setState(() {
+                        _background = index;
+                        _backgroundImagePath = '';
+                        _backgroundImageChanged = false;
+                      }),
                     ),
                   ),
                 ),
+              Expanded(
+                child: _BackgroundGalleryChoice(
+                  key: const ValueKey('profile-background-gallery'),
+                  imagePath: _backgroundImagePath,
+                  onTap: _saving || _picking ? null : _pickBackgroundImage,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpace.xl),
@@ -395,6 +536,73 @@ class _BackgroundChoice extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             ProfileCover.labelOf(index),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.labelSmall?.copyWith(
+              color: selected ? colors.accent : colors.inkMuted,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackgroundGalleryChoice extends StatelessWidget {
+  const _BackgroundGalleryChoice({
+    required this.imagePath,
+    required this.onTap,
+    super.key,
+  });
+
+  final String imagePath;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final selected = imagePath.isNotEmpty;
+    final placeholder = ColoredBox(
+      color: colors.surfaceMuted,
+      child: Center(
+        child: Icon(AppIcons.gallery, size: 22, color: colors.inkMuted),
+      ),
+    );
+    return Pressable(
+      semanticLabel: selected ? '更换图库背景' : '从图库选择背景',
+      selected: selected,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.fast),
+            height: 56,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: selected ? colors.accent : colors.line,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: imagePath.isEmpty
+                  ? placeholder
+                  : Image.file(
+                      File(imagePath),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            selected ? '已选图库' : '图库',
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
