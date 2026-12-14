@@ -73,6 +73,46 @@ void main() {
     expect(find.byTooltip('切换周次'), findsOneWidget);
   });
 
+  testWidgets('窄屏大字号下周次缩略图仍可选择', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    int? selected;
+    await tester.pumpWidget(
+      _host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showScheduleWeekSheet(
+              context: context,
+              weeks: _weeks(),
+              selectedWeek: 1,
+              currentWeek: 13,
+              periodCount: 10,
+              onSelect: (week) => selected = week,
+            ),
+            child: const Text('打开'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    final first = find.byKey(const ValueKey('schedule-week-1'));
+    final second = find.byKey(const ValueKey('schedule-week-2'));
+    final third = find.byKey(const ValueKey('schedule-week-3'));
+    expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
+    expect(
+      tester.getTopLeft(third).dy,
+      greaterThan(tester.getTopLeft(first).dy),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(second);
+    await tester.pumpAndSettle();
+    expect(selected, 2);
+  });
+
   testWidgets('周次抽屉列出全部周次，点击某一周后回传并关闭', (tester) async {
     int? selected;
     await tester.pumpWidget(

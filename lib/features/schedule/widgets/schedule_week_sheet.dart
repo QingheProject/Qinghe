@@ -144,7 +144,14 @@ class _WeekSheet extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             const spacing = AppSpace.sm;
-            final columns = constraints.maxWidth >= 420 ? 4 : 3;
+            final preferredColumns = constraints.maxWidth >= 420 ? 4 : 3;
+            final minimumTileWidth =
+                82 * MediaQuery.textScalerOf(context).scale(12) / 12;
+            final columns =
+                ((constraints.maxWidth + spacing) /
+                        (minimumTileWidth + spacing))
+                    .floor()
+                    .clamp(1, preferredColumns);
             final width =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
             return Wrap(
@@ -253,12 +260,14 @@ class _WeekTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      '第 ${week.week} 周',
-                      style: text.labelSmall?.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Flexible(
+                      child: Text(
+                        '第 ${week.week} 周',
+                        style: text.labelSmall?.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     if (week.isCurrent) ...[
