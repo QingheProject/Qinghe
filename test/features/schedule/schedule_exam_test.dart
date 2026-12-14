@@ -302,7 +302,7 @@ void main() {
     expect(schedule.isCurrentWeek, isTrue);
   });
 
-  testWidgets('节次栏上方显示当前教学周', (tester) async {
+  testWidgets('节次栏上方显示当前周起始月份并与节次居中对齐', (tester) async {
     SharedPreferences.setMockInitialValues(_seededPreferences(exams: const []));
 
     await tester.pumpWidget(const QingheApp());
@@ -310,12 +310,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-schedule')));
     await tester.pumpAndSettle();
 
-    final railWeek = find.byKey(const ValueKey('schedule-rail-week'));
-    expect(railWeek, findsOneWidget);
-    expect(tester.widget<Text>(railWeek).data, '1周');
+    final railMonth = find.byKey(const ValueKey('schedule-rail-month'));
+    expect(railMonth, findsOneWidget);
+    expect(tester.widget<Text>(railMonth).data, '${_monday.month}月');
 
     // 它在节次栏里，位于日期表头那一行，并且在节次栏那一列居中。
-    final railRect = tester.getRect(railWeek);
+    final railRect = tester.getRect(railMonth);
     final mondayRect = tester.getRect(find.text('一'));
     expect(railRect.right, lessThan(mondayRect.left));
 

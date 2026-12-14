@@ -92,6 +92,39 @@ void main() {
     expect(find.text('示例课程乙'), findsOneWidget);
   });
 
+  testWidgets('窄屏大字号下跨月周的每列显示各自的月日', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final controller = await _boot(tester);
+    final week = controller.weekSlots!.firstWhere(
+      (slot) => slot.monday.month != slot.sunday.month,
+    );
+    controller.goToTeachingWeek(week.week);
+    await tester.pumpAndSettle();
+
+    final cornerMonth = find.byKey(const ValueKey('schedule-rail-month'));
+    expect(tester.widget<Text>(cornerMonth).data, '${week.monday.month}月');
+    for (final date in controller.days) {
+      final label =
+          '${date.month.toString().padLeft(2, '0')}/'
+          '${date.day.toString().padLeft(2, '0')}';
+      final dateLabel = find.text(label);
+      expect(dateLabel, findsOneWidget);
+      final theme = Theme.of(tester.element(dateLabel));
+      expect(
+        tester.widget<Text>(dateLabel).style?.fontSize,
+        theme.textTheme.labelSmall?.fontSize,
+      );
+    }
+    controller.nextWeek();
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(cornerMonth).data, '${week.sunday.month}月');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('日视图是一整条时间线：所有天都带小标题，没课的天画虚线', (tester) async {
     final controller = await _boot(tester);
 
@@ -102,7 +135,7 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-day-view')), findsOneWidget);
     expect(find.byKey(const ValueKey('schedule-day-list')), findsOneWidget);
     expect(find.byKey(const ValueKey('schedule-grid')), findsNothing);
-    expect(find.byKey(const ValueKey('schedule-rail-week')), findsNothing);
+    expect(find.byKey(const ValueKey('schedule-rail-month')), findsNothing);
 
     // 列表里每天都有小标题，没课的天给出虚线占位。
     expect(find.byKey(const ValueKey('schedule-day-title')), findsWidgets);

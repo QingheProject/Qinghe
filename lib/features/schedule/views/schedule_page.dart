@@ -154,7 +154,6 @@ class SchedulePage extends GetView<ScheduleController> {
           days: days,
           today: controller.today,
           timeRailWidth: timeRailWidth,
-          teachingWeek: controller.teachingWeekOf(days.first),
           active: active,
           examDays: {
             for (final date in days)
@@ -427,7 +426,6 @@ class _WeekdayHeader extends StatelessWidget {
     required this.days,
     required this.today,
     required this.timeRailWidth,
-    required this.teachingWeek,
     required this.examDays,
     this.active = true,
   });
@@ -435,9 +433,6 @@ class _WeekdayHeader extends StatelessWidget {
   final List<DateTime> days;
   final DateTime today;
   final double timeRailWidth;
-
-  /// 节次栏上方展示当前教学周。
-  final int? teachingWeek;
 
   /// 当天有考试的日子，日期下方会带一个标记点。
   final Set<DateTime> examDays;
@@ -454,7 +449,7 @@ class _WeekdayHeader extends StatelessWidget {
       height: 42,
       child: Row(
         children: [
-          // 节次栏上方写周次，和下面一列节次数字对齐。
+          // 月份与下方的节次数字居中对齐。
           SizedBox(
             width: timeRailWidth,
             child: Align(
@@ -462,24 +457,17 @@ class _WeekdayHeader extends StatelessWidget {
               alignment: Alignment.center,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Semantics(
-                  label: teachingWeek == null ? '学期外' : '第 $teachingWeek 周',
-                  child: ExcludeSemantics(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        teachingWeek == null ? '—' : '$teachingWeek周',
-                        key: active
-                            ? const ValueKey('schedule-rail-week')
-                            : null,
-                        textAlign: TextAlign.center,
-                        style: text.labelSmall?.copyWith(
-                          color: colors.inkMuted,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${days.first.month}月',
+                    key: active ? const ValueKey('schedule-rail-month') : null,
+                    textAlign: TextAlign.center,
+                    style: text.labelSmall?.copyWith(
+                      color: colors.inkMuted,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -533,6 +521,9 @@ class _DayLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final monthDay =
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.day.toString().padLeft(2, '0')}';
     final foreground = today
         ? colors.onAccent
         : weekend
@@ -576,8 +567,8 @@ class _DayLabel extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${date.day}',
-                        style: text.labelMedium?.copyWith(
+                        monthDay,
+                        style: text.labelSmall?.copyWith(
                           color: foreground,
                           height: 1,
                           fontWeight: today ? FontWeight.w700 : FontWeight.w500,

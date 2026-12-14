@@ -187,9 +187,6 @@ class ScheduleController extends GetxController {
     return _repository.teachingWeekOn(displayedWeekStart);
   }
 
-  /// 某一天属于第几教学周，周视图分页据此显示每一页的周次。
-  int? teachingWeekOf(DateTime date) => _repository.teachingWeekOn(date);
-
   bool get isCurrentWeek => weekStart.value == currentWeekStart;
 
   /// 当前视图是否已经停在「现在」：日视图看今天、周视图看本周。
