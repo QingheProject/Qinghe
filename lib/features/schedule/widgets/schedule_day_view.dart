@@ -18,7 +18,7 @@ const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 /// 时间线里每一格（一节课或一场考试）的固定高度。
 const _entryHeight = 84.0;
 
-/// 一天的小标题高度；滑过这一段就由顶栏接管。
+/// 一天的小标题高度，也用于计算滚出列表时的淡出距离。
 const _headerHeight = 34.0;
 
 /// 两天之间的间距。
@@ -26,6 +26,7 @@ const _dayGap = 6.0;
 
 /// 列表顶部内边距。滚动位置换算页码时要先减掉它。
 const _listTopPadding = AppSpace.xs;
+const _listBottomGap = 24.0;
 
 /// 没课的日子在标题下方留给说明文字的高度。
 const _emptyHeight = 20.0;
@@ -39,11 +40,11 @@ const _railTrackWidth = 16.0;
 /// 保证空档的虚线与每一段的实线共线。
 const _railCenter = _railTimeWidth + _railGap + _railTrackWidth / 2;
 
-/// 日视图：一条覆盖整学期的竖向时间线 + 底部悬浮的横向日期轴。
+/// 日视图：一条覆盖整学期的竖向时间线。
 ///
 /// - 每天一个小标题，有课的日子每节课一个站点，站点之间是实线；
 ///   没课的日子、周末以及两天的空隙都画虚线，且与有课日的轨道严格共线。
-/// - 滚动时当前这一天的小标题会向上淡出并交给顶栏，日期轴同步高亮。
+/// - 小标题随列表滚动，在越过列表顶边时逐渐淡出，滚回时逐渐恢复。
 class ScheduleDayView extends StatefulWidget {
   const ScheduleDayView({
     required this.controller,
@@ -62,19 +63,18 @@ class ScheduleDayView extends StatefulWidget {
 
 class _ScheduleDayViewState extends State<ScheduleDayView> {
   final ScrollController _list = ScrollController();
-
   late List<double> _heights;
   late List<double> _offsets;
 
   /// 上一次计算布局时的课表与天数；不变就不重算。
   Object? _layoutKey;
   late int _activePage;
+  late int _leadingPage;
 
-  /// 0 = 当天标题还在列表里，1 = 已经完全由顶栏接管。
-  /// 用 ValueNotifier 驱动，滚动时只重绘飞行标题，不重建整条时间线。
-  final ValueNotifier<double> _flight = ValueNotifier<double>(0);
+  /// 随滚动更新当前小标题的透明度，不重建整条时间线。
+  final ValueNotifier<double> _titleOpacity = ValueNotifier<double>(1);
 
-  /// 点击日期轴、回到今天等程序化滚动期间忽略滚动回调。
+  /// 选择日期、回到今天等程序化滚动期间忽略滚动回调。
   bool _syncing = false;
 
   /// 首帧内容还没测量出滚动范围时，跳转会被夹到 0；用有限的几帧重试。
@@ -87,6 +87,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   void initState() {
     super.initState();
     _activePage = _controller.displayedDatePage;
+    _leadingPage = _activePage;
     _ensureLayout();
     _list.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -135,7 +136,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   void dispose() {
     _list.removeListener(_onScroll);
     _list.dispose();
-    _flight.dispose();
+    _titleOpacity.dispose();
     super.dispose();
   }
 
@@ -177,7 +178,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
     var high = _offsets.length - 1;
     while (low < high) {
       final mid = (low + high + 1) ~/ 2;
-      if (_offsets[mid] <= offset + 1) {
+      if (_offsets[mid] <= offset) {
         low = mid;
       } else {
         high = mid - 1;
@@ -188,19 +189,27 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
 
   void _onScroll() {
     if (_syncing || !_list.hasClients || _offsets.isEmpty) return;
-    final offset = _list.offset - _listTopPadding;
-    final page = _pageAtOffset(offset);
-    final local = (offset - _offsets[page]).clamp(0.0, _headerHeight);
-    final progress = (local / _headerHeight).clamp(0.0, 1.0);
-    if ((progress - _flight.value).abs() >= 0.005) {
-      _flight.value = progress;
-      _controller.dayTitleFlight.value = progress;
+    final position = _list.position;
+    final offset =
+        position.pixels.clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        ) -
+        _listTopPadding;
+    final leadingPage = _pageAtOffset(offset);
+    final hiddenFraction = ((offset - _offsets[leadingPage]) / _headerHeight)
+        .clamp(0.0, 1.0);
+    _titleOpacity.value = 1 - hiddenFraction;
+    if (leadingPage != _leadingPage) {
+      setState(() => _leadingPage = leadingPage);
     }
-    // 只有换成另一天才重建列表；滚动过程中的进度交给 ValueNotifier。
+
+    // 标题在顶边只被部分遮住时保留当前日期，避免来回滚动时反复切换。
+    final coveredPage = _pageAtOffset(offset - _headerHeight);
+    final page = _activePage.clamp(coveredPage, leadingPage);
     if (page != _activePage) {
       _activePage = page;
       _controller.selectDateOnly(_controller.dateForPage(page));
-      setState(() {});
     }
   }
 
@@ -225,14 +234,16 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
       _list.position.minScrollExtent,
       _list.position.maxScrollExtent,
     );
+    _scrollTo(target, animate: animate);
+  }
+
+  void _scrollTo(double target, {required bool animate}) {
     _syncing = true;
-    _flight.value = 0;
-    _controller.dayTitleFlight.value = 0;
-    _controller.dayTitleFlight.value = 0;
+    _titleOpacity.value = 1;
     if (animate) {
       _list
           .animateTo(
-            target.toDouble(),
+            target,
             duration: AppMotion.of(context, AppMotion.medium),
             curve: AppMotion.emphasized,
           )
@@ -243,7 +254,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
             _onScroll();
           });
     } else {
-      _list.jumpTo(target.toDouble());
+      _list.jumpTo(target);
       _syncing = false;
       _onScroll();
     }
@@ -252,47 +263,39 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   @override
   Widget build(BuildContext context) {
     final count = _controller.dayPageCount;
-    // Scaffold 的 extendBody 已经把底栏高度算进 MediaQuery.padding.bottom，
-    // 再用 AppTabBar.occupiedHeight 会重复计算，日期轴会被顶得过高。
+    // Scaffold 的 extendBody 已把底栏高度算进 MediaQuery.padding.bottom。
     final bottomBar = MediaQuery.paddingOf(context).bottom;
-    final flyingDate = _controller.dateForPage(_activePage);
+    final bottomPadding = bottomBar + _listBottomGap;
 
     return Stack(
       key: const ValueKey('schedule-day-view'),
-      // 小标题要飞出内容区落进顶栏，这里也不能裁切。
-      clipBehavior: Clip.none,
       children: [
         ListView.builder(
           key: const ValueKey('schedule-day-list'),
           controller: _list,
           padding: EdgeInsets.only(
             top: _listTopPadding,
-            bottom: bottomBar + 24,
+            bottom: bottomPadding,
           ),
           itemCount: count,
+          // 长距离滚动时按已知高度定位，跳过视口之外的日期。
+          itemExtentBuilder: (page, _) =>
+              page < _heights.length ? _heights[page] : null,
           itemBuilder: (context, page) {
             final pageDate = _controller.dateForPage(page);
-            // 每天一块重绘边界：滚动时相邻的日期不会一起重绘。
-            return RepaintBoundary(
-              child: SizedBox(
-                height: _heights[page],
-                child: _DaySection(
-                  key: ValueKey(
-                    'schedule-day-section-'
-                    '${pageDate.year}${pageDate.month}${pageDate.day}',
-                  ),
-                  date: pageDate,
-                  controller: _controller,
-                  colorScheme: widget.colorScheme,
-                  saturation: widget.saturation,
-                  isToday: pageDate == _controller.today,
-                  isWeekend:
-                      pageDate.weekday >= DateTime.saturday ||
-                      pageDate.weekday == DateTime.sunday,
-                  flight: page == _activePage ? _flight : null,
-                  isLastPage: page == count - 1,
-                ),
+            return _DaySection(
+              key: ValueKey(
+                'schedule-day-section-'
+                '${pageDate.year}${pageDate.month}${pageDate.day}',
               ),
+              date: pageDate,
+              controller: _controller,
+              colorScheme: widget.colorScheme,
+              saturation: widget.saturation,
+              isToday: pageDate == _controller.today,
+              isWeekend: pageDate.weekday >= DateTime.saturday,
+              titleOpacity: page == _leadingPage ? _titleOpacity : null,
+              isLastPage: page == count - 1,
             );
           },
         ),
@@ -318,7 +321,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
             ),
           ),
         ),
-        // 底部虚化：内容滚到日期轴与底栏后面时逐渐淡出。
+        // 底部虚化：内容滚到底栏后面时逐渐淡出。
         Positioned(
           left: 0,
           right: 0,
@@ -338,31 +341,6 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
                 ),
               ),
             ),
-          ),
-        ),
-        // 飞向顶栏的小标题：画在列表与虚化之上，全程不透明地移动放大。
-        Positioned(
-          left: 20,
-          // 与列表里日期文字的位置对齐（区块贴住视口顶部时，标题内边距 4）。
-          top: 4,
-          right: 20,
-          child: ValueListenableBuilder<double>(
-            valueListenable: _flight,
-            builder: (context, progress, _) {
-              if (progress <= 0 || progress >= 1) {
-                return const SizedBox.shrink();
-              }
-              return IgnorePointer(
-                key: const ValueKey('schedule-flying-title'),
-                child: _FlyingTitle(
-                  date: flyingDate,
-                  isWeekend:
-                      flyingDate.weekday == DateTime.saturday ||
-                      flyingDate.weekday == DateTime.sunday,
-                  progress: progress,
-                ),
-              );
-            },
           ),
         ),
       ],
@@ -405,7 +383,7 @@ class _DaySection extends StatelessWidget {
     required this.saturation,
     required this.isToday,
     required this.isWeekend,
-    required this.flight,
+    required this.titleOpacity,
     required this.isLastPage,
     super.key,
   });
@@ -417,8 +395,7 @@ class _DaySection extends StatelessWidget {
   final bool isToday;
   final bool isWeekend;
 
-  /// 当前页才有飞行进度；其余页为 null，标题保持原位。
-  final ValueListenable<double>? flight;
+  final ValueListenable<double>? titleOpacity;
   final bool isLastPage;
 
   @override
@@ -438,8 +415,6 @@ class _DaySection extends StatelessWidget {
     return SizedBox(
       height: total,
       child: Stack(
-        // 小标题要向上飞出这个区块，不能在这里被裁掉。
-        clipBehavior: Clip.none,
         children: [
           // 轨道：整段连接线，缺口处为虚线。
           Positioned(
@@ -471,7 +446,7 @@ class _DaySection extends StatelessWidget {
                 isToday: isToday,
                 isWeekend: isWeekend,
                 entryCount: entries,
-                flight: flight,
+                opacity: titleOpacity,
               ),
               for (final lesson in lessons)
                 SizedBox(
@@ -548,111 +523,61 @@ class _DayTitle extends StatelessWidget {
     required this.isToday,
     required this.isWeekend,
     required this.entryCount,
-    required this.flight,
+    required this.opacity,
   });
 
   final DateTime date;
   final bool isToday;
   final bool isWeekend;
   final int entryCount;
-  final ValueListenable<double>? flight;
+  final ValueListenable<double>? opacity;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
-    final dateText = Text(
-      '${date.month}月${date.day}日',
-      key: const ValueKey('schedule-day-title'),
-      style: text.titleSmall?.copyWith(
-        color: isWeekend && !isToday ? colors.inkMuted : colors.ink,
-        fontWeight: FontWeight.w700,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-
-    return SizedBox(
-      height: _headerHeight,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-        child: Row(
-          key: const ValueKey('schedule-day-title-shell'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 飞向顶栏时原位置的日期先藏起来（由叠加层接住）；
-            // 旁边的星期和数量留在原地随列表滚走。
-            if (flight case final listenable?)
-              ValueListenableBuilder<double>(
-                valueListenable: listenable,
-                child: dateText,
-                builder: (context, progress, child) => Opacity(
-                  // 前三分之一段淡出，避免日期瞬间消失显得生硬。
-                  opacity: (1 - progress / 0.35).clamp(0.0, 1.0),
-                  child: child,
-                ),
-              )
-            else
-              dateText,
-            const SizedBox(width: 6),
-            Text(
-              '周${_weekdayLabels[date.weekday - 1]}',
-              style: text.labelSmall?.copyWith(color: colors.inkMuted),
-            ),
-            if (isToday) ...[const SizedBox(width: 6), const _TodayChip()],
-            const Spacer(),
-            Text(
-              entryCount == 0 ? '空闲' : '$entryCount 项安排',
-              style: text.labelSmall?.copyWith(color: colors.inkFaint),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 飞向顶栏的小标题：随滚动上移、放大，全程保持不透明；
-/// 往回滚动时进度减小，同一段动画自然倒放。
-class _FlyingTitle extends StatelessWidget {
-  const _FlyingTitle({
-    required this.date,
-    required this.isWeekend,
-    required this.progress,
-  });
-
-  final DateTime date;
-  final bool isWeekend;
-  final double progress;
-
-  /// 小标题从列表第一行（top = 4）飞到这里：略高于内容区顶部，
-  /// 正好落在大标题日期所在的位置。
-  static const _rise = _headerHeight + 12.0;
-
-  /// 顶栏日期比列表小标题大一号，收尾时放大到同样大小。
-  static const _endScale = 1.36;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
-    final t = AppMotion.emphasized.transform(progress.clamp(0.0, 1.0));
-
-    return Transform.translate(
-      // 向左并入顶栏日期（顶栏左侧内边距比列表少 8）。
-      offset: Offset(-8 * t, -_rise * t),
-      child: Transform.scale(
-        scale: 1 + (_endScale - 1) * t,
-        alignment: Alignment.topLeft,
-        // 只飞日期本身：旁边的「周x」留在列表里，不跟着走。
-        child: Text(
+    final title = Row(
+      key: const ValueKey('schedule-day-title-shell'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
           '${date.month}月${date.day}日',
-          key: const ValueKey('schedule-flying-date'),
+          key: const ValueKey('schedule-day-title'),
           style: text.titleSmall?.copyWith(
-            color: isWeekend ? colors.inkMuted : colors.ink,
+            color: isWeekend && !isToday ? colors.inkMuted : colors.ink,
             fontWeight: FontWeight.w700,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
+        const SizedBox(width: 6),
+        Text(
+          '周${_weekdayLabels[date.weekday - 1]}',
+          style: text.labelSmall?.copyWith(color: colors.inkMuted),
+        ),
+        if (isToday) ...[const SizedBox(width: 6), const _TodayChip()],
+        const Spacer(),
+        Text(
+          entryCount == 0 ? '空闲' : '$entryCount 项安排',
+          style: text.labelSmall?.copyWith(color: colors.inkFaint),
+        ),
+      ],
+    );
+    final fade = opacity;
+    return SizedBox(
+      height: _headerHeight,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+        child: fade == null || AppMotion.reduced(context)
+            ? title
+            : ValueListenableBuilder<double>(
+                valueListenable: fade,
+                child: title,
+                builder: (context, opacity, child) => Opacity(
+                  key: const ValueKey('schedule-day-title-fade'),
+                  opacity: opacity,
+                  child: child,
+                ),
+              ),
       ),
     );
   }

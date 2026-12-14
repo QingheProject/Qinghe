@@ -251,7 +251,6 @@ class SchedulePage extends GetView<ScheduleController> {
                     displayedDate: controller.displayedDate,
                     isCurrentView: controller.isCurrentView,
                     todayLabel: controller.currentViewLabel,
-                    titleFlight: controller.dayTitleFlight,
                     onWeek: () => _openWeekSheet(controller),
                     onSettings: () => showScheduleSettingsSheet(context),
                     onToday: _onToday(controller),
@@ -318,7 +317,6 @@ class _ScheduleHeading extends StatelessWidget {
     required this.displayedDate,
     required this.isCurrentView,
     required this.todayLabel,
-    required this.titleFlight,
     required this.onWeek,
     required this.onSettings,
     required this.onToday,
@@ -336,8 +334,6 @@ class _ScheduleHeading extends StatelessWidget {
   final bool isCurrentView;
   final String todayLabel;
 
-  /// 日视图小标题飞向顶栏的进度：飞行途中顶栏日期让位。
-  final Rx<double> titleFlight;
   final VoidCallback onWeek;
   final VoidCallback onSettings;
   final VoidCallback onToday;
@@ -352,7 +348,7 @@ class _ScheduleHeading extends StatelessWidget {
     final colors = context.colors;
     final name = (title ?? '').trim();
     final isDay = viewMode == ScheduleViewMode.day;
-    // 日视图的大标题变成当天日期，切换日期时文字向上跳进顶栏。
+    // 日视图的大标题显示当前滚动到的日期。
     final weekLabel = isDay
         ? '${displayedDate.month}月${displayedDate.day}日'
         : (teachingWeek == null ? '学期外' : '第$teachingWeek周');
@@ -361,53 +357,37 @@ class _ScheduleHeading extends StatelessWidget {
               '${teachingWeek == null ? '' : ' · 第$teachingWeek周'}'
               '${name.isEmpty ? '' : ' · $name'}'
         : (name.isEmpty ? '我的课表' : name);
+    final labels = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          weekLabel,
+          key: ValueKey(isDay ? 'schedule-day-label' : 'schedule-week-label'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.titleLarge?.copyWith(
+            color: colors.ink,
+            height: 1.15,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          hint,
+          key: const ValueKey('schedule-heading'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.bodySmall?.copyWith(color: colors.inkMuted, height: 1.2),
+        ),
+      ],
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 周次 / 日期在左上角，字号比课表名称大一级。
-              // 日视图的小标题飞上来时，顶栏这一份暂时让位，避免出现两个日期；
-              // 落位后再显示，顶栏文字本身不做动画。
-              Obx(() {
-                final flying = titleFlight.value > 0 && titleFlight.value < 1;
-                return Opacity(
-                  opacity: flying ? 0 : 1,
-                  child: Text(
-                    weekLabel,
-                    key: ValueKey(
-                      isDay ? 'schedule-day-label' : 'schedule-week-label',
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleLarge?.copyWith(
-                      color: colors.ink,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                );
-              }),
-              const SizedBox(height: 1),
-              // 课表名称 / 当天说明紧跟在下面。
-              Text(
-                hint,
-                key: const ValueKey('schedule-heading'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodySmall?.copyWith(
-                  color: colors.inkMuted,
-                  height: 1.2,
-                ),
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: labels),
         const SizedBox(width: AppSpace.sm),
         // 视图切换：日 / 周 / 月。
         ScheduleViewSwitcher(mode: viewMode, onChanged: onViewMode),

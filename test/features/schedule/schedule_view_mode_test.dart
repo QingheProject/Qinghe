@@ -230,61 +230,98 @@ void main() {
     );
   });
 
-  testWidgets('滚动时当天标题飞出内容区，画在内容区之上而不是被裁掉', (tester) async {
-    await _boot(tester);
+  testWidgets('日视图小标题随滚动淡出和恢复，顶栏日期留在原位', (tester) async {
+    final controller = await _boot(tester);
 
     await tester.tap(find.byKey(const ValueKey('schedule-view-day')));
     await tester.pumpAndSettle();
 
     final list = find.byKey(const ValueKey('schedule-day-list'));
-    final listTop = tester.getRect(list).top;
-    final flying = find.byKey(const ValueKey('schedule-flying-title'));
+    final position = tester.widget<ListView>(list).controller!.position;
+    final start = position.pixels;
+    final today = controller.today;
+    final section = find.byKey(
+      ValueKey('schedule-day-section-${today.year}${today.month}${today.day}'),
+    );
+    final title = find.descendant(
+      of: section,
+      matching: find.byKey(const ValueKey('schedule-day-title')),
+    );
+    final fade = find.descendant(
+      of: section,
+      matching: find.byKey(const ValueKey('schedule-day-title-fade')),
+    );
+    double opacity() => tester.widget<Opacity>(fade).opacity;
+    final topTitle = find.byKey(const ValueKey('schedule-day-label'));
+    final topPosition = tester.getTopLeft(topTitle);
+    final titleRect = tester.getRect(title);
+    expect(opacity(), 1);
 
-    // 还没滚动时，标题留在列表里，没有飞行层。
-    expect(flying, findsNothing);
+    position.jumpTo(start + 17);
+    await tester.pump();
+    expect(opacity(), closeTo(0.5, 0.01));
+    expect(tester.getRect(title), titleRect.shift(const Offset(0, -17)));
+    expect(tester.getTopLeft(topTitle), topPosition);
+    expect(tester.widget<Text>(topTitle).data, '${today.month}月${today.day}日');
 
-    // 往下滚一点点，让当天标题进入「飞向顶栏」的区间。
-    await tester.drag(list, const Offset(0, -18));
+    position.jumpTo(start + 34);
+    await tester.pump();
+    expect(opacity(), 0);
+
+    position.jumpTo(start + 17);
+    await tester.pump();
+    expect(opacity(), closeTo(0.5, 0.01));
+
+    position.jumpTo(start);
+    await tester.pump();
+    expect(opacity(), 1);
+    expect(tester.getRect(title), titleRect);
+  });
+
+  testWidgets('下一天标题完全滑出后顶栏文字直接切换', (tester) async {
+    final controller = await _boot(tester);
+    await tester.tap(find.byKey(const ValueKey('schedule-view-day')));
     await tester.pumpAndSettle();
 
-    expect(flying, findsOneWidget);
-    final flyingRect = tester.getRect(
-      find.byKey(const ValueKey('schedule-flying-date')),
-    );
-    // 飞行标题已经越过内容区顶边，位于顶栏区域，说明没有被裁切遮盖。
-    expect(flyingRect.top, lessThan(listTop));
-
-    // 飞行途中顶栏的那份日期让位，避免两个日期同时出现；
-    // 飞行文字本身没有透明度变化。
-    final headerOpacity = tester.widget<Opacity>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('schedule-day-label')),
-            matching: find.byType(Opacity),
-          )
-          .first,
-    );
-    expect(headerOpacity.opacity, 0);
-    expect(
-      find.ancestor(
-        of: find.byKey(const ValueKey('schedule-flying-date')),
-        matching: find.byType(Opacity),
+    final currentDay = controller.displayedDate;
+    final nextDay = DateUtils.addDaysToDate(currentDay, 1);
+    final list = find.byKey(const ValueKey('schedule-day-list'));
+    final position = tester.widget<ListView>(list).controller!.position;
+    final listTop = tester.getTopLeft(list).dy;
+    final dateSection = find.byKey(
+      ValueKey(
+        'schedule-day-section-${nextDay.year}${nextDay.month}${nextDay.day}',
       ),
-      findsNothing,
     );
+    final nextSubtitle = find.descendant(
+      of: dateSection,
+      matching: find.byKey(const ValueKey('schedule-day-title-shell')),
+    );
+    final startsCovering =
+        position.pixels + tester.getTopLeft(dateSection).dy - listTop;
+    final fullyCovered =
+        position.pixels + tester.getBottomLeft(nextSubtitle).dy - listTop;
+    final heading = find.byKey(const ValueKey('schedule-day-label'));
+    String label(DateTime date) => '${date.month}月${date.day}日';
 
-    // 往回滚（多滚一点，抵消手势的触摸阈值），飞行层收回，标题回到列表里。
-    await tester.drag(list, const Offset(0, 40));
-    await tester.pumpAndSettle();
-    expect(flying, findsNothing);
-    final restored = tester.widget<Opacity>(
-      find
-          .ancestor(
-            of: find.byKey(const ValueKey('schedule-day-label')),
-            matching: find.byType(Opacity),
-          )
-          .first,
-    );
-    expect(restored.opacity, 1);
+    position.jumpTo(fullyCovered - 1);
+    await tester.pump();
+    expect(controller.displayedDate, currentDay);
+    expect(tester.widget<Text>(heading).data, label(currentDay));
+
+    position.jumpTo(fullyCovered + 1);
+    await tester.pump();
+    expect(controller.displayedDate, nextDay);
+    expect(heading, findsOneWidget);
+    expect(tester.widget<Text>(heading).data, label(nextDay));
+
+    position.jumpTo(fullyCovered - 1);
+    await tester.pump();
+    expect(controller.displayedDate, nextDay);
+
+    position.jumpTo(startsCovering - 1);
+    await tester.pump();
+    expect(controller.displayedDate, currentDay);
+    expect(tester.widget<Text>(heading).data, label(currentDay));
   });
 }

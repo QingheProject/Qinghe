@@ -41,15 +41,10 @@ class ScheduleController extends GetxController {
   /// 空白格里点出来的「加号占位」：点在哪一天、哪一节。
   final ghostSlot = Rxn<({int dayIndex, int period})>();
 
-  /// 日视图当天小标题飞向顶栏的进度：0 停在列表里，1 已并入顶栏。
-  /// 顶栏据此在飞行途中让出自己的位置，避免出现两个日期。
-  final dayTitleFlight = 0.0.obs;
-
   /// 切换显示粒度。
   void switchView(ScheduleViewMode mode) {
     if (viewMode.value == mode) return;
     clearGhost();
-    dayTitleFlight.value = 0;
     if (mode == ScheduleViewMode.day && selectedDate.value == null) {
       selectedDate.value = today;
     }
