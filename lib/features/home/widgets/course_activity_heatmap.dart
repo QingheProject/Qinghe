@@ -36,44 +36,43 @@ class CourseActivityHeatmap extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Table(
+                  columnWidths: const {0: IntrinsicColumnWidth()},
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   children: [
-                    const SizedBox(width: 56),
-                    for (var day = 1; day <= week; day++)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            weekdayLabel(day).substring(2),
-                            style: text.labelSmall,
+                    TableRow(
+                      children: [
+                        const SizedBox.shrink(),
+                        for (var day = 1; day <= week; day++)
+                          Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                weekdayLabel(day).substring(2),
+                                style: text.labelSmall,
+                              ),
+                            ),
                           ),
-                        ),
+                      ],
+                    ),
+                    for (var start = 0; start < activity.length; start += week)
+                      TableRow(
+                        children: [
+                          _WeekDate(date: activity[start].date),
+                          for (var offset = 0; offset < week; offset++)
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppSpace.xs),
+                              child: start + offset < activity.length
+                                  ? _DayCell(
+                                      day: activity[start + offset],
+                                      today: today,
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                        ],
                       ),
                   ],
                 ),
-                for (var start = 0; start < activity.length; start += week) ...[
-                  const SizedBox(height: AppSpace.xs),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 56,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${activity[start].date.month}/${activity[start].date.day}',
-                              style: text.labelSmall,
-                            ),
-                          ),
-                        ),
-                      ),
-                      for (final day in activity.skip(start).take(week))
-                        Expanded(
-                          child: _DayCell(day: day, today: today),
-                        ),
-                    ],
-                  ),
-                ],
                 const SizedBox(height: AppSpace.md),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -96,6 +95,32 @@ class CourseActivityHeatmap extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekDate extends StatelessWidget {
+  const _WeekDate({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '${date.month}月${date.day}日';
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.xs, right: AppSpace.sm),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 96),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            label,
+            semanticsLabel: '${date.year}年$label，${weekdayLabel(date.weekday)}',
+            style: Theme.of(context).textTheme.labelSmall,
           ),
         ),
       ),

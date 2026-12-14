@@ -96,6 +96,11 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           CourseActivityHeatmap(activity: courseActivity, today: now),
+          AppAcademicSummary(
+            grades: academic?.grades,
+            gpaMaximum: gpaMaximum,
+            onOpen: academic == null ? null : () => openAcademics(academic),
+          ),
           TodayLessons(
             lessons: lessons,
             exams: _controller.exams,
@@ -106,11 +111,6 @@ class _HomePageState extends State<HomePage> {
             colorScheme:
                 appearance?.courseColorScheme.value ?? CourseColorScheme.qinghe,
             saturation: appearance?.scheduleCourseSaturation.value ?? 1,
-          ),
-          AppAcademicSummary(
-            grades: academic?.grades,
-            gpaMaximum: gpaMaximum,
-            onOpen: academic == null ? null : () => openAcademics(academic),
           ),
         ];
 

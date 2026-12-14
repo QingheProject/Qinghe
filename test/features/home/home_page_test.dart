@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
+import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
 import 'package:qinghe_app/app/widgets/app_detail_dialog.dart';
 import 'package:qinghe_app/app/widgets/brand_mark.dart';
 import 'package:qinghe_app/app/widgets/reveal.dart';
@@ -154,10 +155,10 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('热力表在时间线之上，课程卡留有间距且可打开详情', (tester) async {
+  testWidgets('首页依次展示热力表、绩点学分和可打开详情的课程卡', (tester) async {
     final semantics = tester.ensureSemantics();
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.physicalSize = const Size(1024, 1000);
     addTearDown(tester.view.reset);
     addTearDown(Get.reset);
     SharedPreferences.setMockInitialValues({});
@@ -180,12 +181,21 @@ void main() {
 
     final agenda = find.byType(TodayLessons);
     final chart = find.byType(CourseActivityHeatmap);
+    final summary = find.byType(AppAcademicSummary);
     Finder course(String name) =>
         find.descendant(of: agenda, matching: find.text(name));
-    expect(
-      tester.getBottomLeft(chart).dy,
-      lessThan(tester.getTopLeft(agenda).dy),
-    );
+    void expectSectionOrder() {
+      expect(
+        tester.getBottomLeft(chart).dy,
+        lessThan(tester.getTopLeft(summary).dy),
+      );
+      expect(
+        tester.getBottomLeft(summary).dy,
+        lessThan(tester.getTopLeft(agenda).dy),
+      );
+    }
+
+    expectSectionOrder();
     final cells = find.descendant(
       of: chart,
       matching: find.byType(AspectRatio),
@@ -209,8 +219,26 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('10/26'), findsOneWidget);
-    expect(find.text('11/16'), findsOneWidget);
+    void expectWeekDates() {
+      const mondays = ['10月26日', '11月2日', '11月9日', '11月16日'];
+      final mondayHeader = find.descendant(of: chart, matching: find.text('一'));
+      for (final (row, date) in mondays.indexed) {
+        final label = find.text(date);
+        final mondayCell = cells.at(row * DateTime.daysPerWeek);
+        expect(label, findsOneWidget);
+        expect(
+          tester.getCenter(label).dy,
+          closeTo(tester.getCenter(mondayCell).dy, 0.01),
+        );
+        expect(
+          tester.getCenter(mondayCell).dx,
+          closeTo(tester.getCenter(mondayHeader).dx, 0.01),
+        );
+      }
+    }
+
+    expectWeekDates();
+    expect(find.bySemanticsLabel('2026年10月26日，星期一'), findsOneWidget);
     expect(find.bySemanticsLabel('今天，11月20日，2 次课'), findsOneWidget);
     semantics.dispose();
     await tester.tap(cells.first);
@@ -294,7 +322,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(chart).dy, lessThan(tester.getTopLeft(agenda).dy));
+    expectSectionOrder();
+    expectWeekDates();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
