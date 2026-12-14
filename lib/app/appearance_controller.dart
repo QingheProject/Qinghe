@@ -200,12 +200,6 @@ class AppearanceController extends GetxService {
     await preferences.setString(_themeKey, value.name);
   }
 
-  Future<void> setAccentTone(AppAccentTone value) async {
-    accentTone.value = value;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_accentToneKey, value.name);
-  }
-
   Future<void> setCourseColorScheme(CourseColorScheme value) async {
     courseColorScheme.value = value;
     final preferences = await SharedPreferences.getInstance();

@@ -23,6 +23,13 @@ import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Finder _scrollableIn(String key) => find
+    .descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(Get.reset);
@@ -574,7 +581,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('外观设置可以切换主题与配色，底栏不再提供形态设置', (tester) async {
+  testWidgets('外观可切换深浅模式并保留旧配色', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'appearance_accent_tone': 'violet',
+    });
     await tester.pumpWidget(const QingheApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('跳过'));
@@ -588,6 +598,7 @@ void main() {
       220,
       scrollable: _scrollableIn('profile-scroll'),
     );
+    expect(find.text('深浅模式'), findsOneWidget);
     await tester.tap(appearanceEntry);
     await tester.pumpAndSettle();
 
@@ -601,11 +612,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(appearance.themeMode.value, AppearanceThemeMode.dark);
     expect(tester.getRect(darkOption), initialBounds);
-
-    await tester.tap(find.text('暮紫'));
-    await tester.pumpAndSettle();
     expect(appearance.accentTone.value, AppAccentTone.violet);
-    final themeContext = tester.element(find.text('主题配色'));
+    final themeContext = tester.element(find.text('主题'));
     final appliedColors = Theme.of(themeContext).extension<AppColors>()!;
     expect(
       appliedColors.accent,
@@ -616,34 +624,8 @@ void main() {
       AppColors.darkFor(AppAccentTone.violet).canvas,
     );
     expect(appliedColors.canvas, AppColors.dark.canvas);
-    final violet = AppColors.darkFor(AppAccentTone.violet);
-    final violetOption = find.ancestor(
-      of: find.text('暮紫'),
-      matching: find.byType(Pressable),
-    );
-    Finder swatchOf(Finder option, Color color) => find.descendant(
-      of: option,
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color == color,
-      ),
-    );
-    expect(swatchOf(violetOption, violet.accent), findsOneWidget);
-    expect(swatchOf(darkOption, violet.accentSoft), findsOneWidget);
-
-    await tester.tap(find.text('黑白'));
-    await tester.pumpAndSettle();
-    expect(appearance.accentTone.value, AppAccentTone.monochrome);
-    final monochromeColors = Theme.of(
-      tester.element(find.text('主题配色')),
-    ).extension<AppColors>()!;
-    expect(
-      monochromeColors.accent,
-      AppColors.darkFor(AppAccentTone.monochrome).accent,
-    );
-    expect(monochromeColors.canvas, AppColors.dark.canvas);
+    expect(find.text('主题配色'), findsNothing);
+    expect(find.text('暮紫'), findsNothing);
     expect(find.text('贴底'), findsNothing);
     expect(find.text('仅文字'), findsNothing);
   });

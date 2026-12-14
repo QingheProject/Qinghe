@@ -54,7 +54,7 @@ class ProfilePage extends StatelessWidget {
                 AppListRow(
                   icon: AppIcons.palette,
                   title: '外观',
-                  subtitle: '主题与配色',
+                  subtitle: '深浅模式',
                   onTap: () => Get.toNamed<void>(AppRoutes.appearance),
                 ),
                 Obx(

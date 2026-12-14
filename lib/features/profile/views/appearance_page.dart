@@ -24,74 +24,27 @@ class AppearancePage extends GetView<AppearanceController> {
             child: ListView(
               padding: AppPageContent.padding,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _ChoiceSection<AppearanceThemeMode>(
-                      title: '主题',
-                      selected: controller.themeMode.value,
-                      onChanged: controller.setThemeMode,
-                      options: [
-                        _AppearanceOption(
-                          value: AppearanceThemeMode.system,
-                          label: '跟随系统',
-                          preview: _ThemePreview.system(
-                            controller.accentTone.value,
-                          ),
-                        ),
-                        _AppearanceOption(
-                          value: AppearanceThemeMode.light,
-                          label: '浅色',
-                          preview: _ThemePreview.light(
-                            controller.accentTone.value,
-                          ),
-                        ),
-                        _AppearanceOption(
-                          value: AppearanceThemeMode.dark,
-                          label: '深色',
-                          preview: _ThemePreview.dark(
-                            controller.accentTone.value,
-                          ),
-                        ),
-                      ],
+                _ChoiceSection<AppearanceThemeMode>(
+                  title: '主题',
+                  selected: controller.themeMode.value,
+                  onChanged: controller.setThemeMode,
+                  options: [
+                    _AppearanceOption(
+                      value: AppearanceThemeMode.system,
+                      label: '跟随系统',
+                      preview: _ThemePreview.system(
+                        controller.accentTone.value,
+                      ),
                     ),
-                    const SizedBox(height: AppSpace.xxl),
-                    _ChoiceSection<AppAccentTone>(
-                      title: '主题配色',
-                      selected: controller.accentTone.value,
-                      onChanged: controller.setAccentTone,
-                      options: const [
-                        _AppearanceOption(
-                          value: AppAccentTone.qinghe,
-                          label: '青禾',
-                          preview: _AccentPreview(AppAccentTone.qinghe),
-                        ),
-                        _AppearanceOption(
-                          value: AppAccentTone.ocean,
-                          label: '海蓝',
-                          preview: _AccentPreview(AppAccentTone.ocean),
-                        ),
-                        _AppearanceOption(
-                          value: AppAccentTone.violet,
-                          label: '暮紫',
-                          preview: _AccentPreview(AppAccentTone.violet),
-                        ),
-                        _AppearanceOption(
-                          value: AppAccentTone.amber,
-                          label: '暖橙',
-                          preview: _AccentPreview(AppAccentTone.amber),
-                        ),
-                        _AppearanceOption(
-                          value: AppAccentTone.rose,
-                          label: '玫瑰',
-                          preview: _AccentPreview(AppAccentTone.rose),
-                        ),
-                        _AppearanceOption(
-                          value: AppAccentTone.monochrome,
-                          label: '黑白',
-                          preview: _AccentPreview(AppAccentTone.monochrome),
-                        ),
-                      ],
+                    _AppearanceOption(
+                      value: AppearanceThemeMode.light,
+                      label: '浅色',
+                      preview: _ThemePreview.light(controller.accentTone.value),
+                    ),
+                    _AppearanceOption(
+                      value: AppearanceThemeMode.dark,
+                      label: '深色',
+                      preview: _ThemePreview.dark(controller.accentTone.value),
                     ),
                   ],
                 ),
@@ -146,15 +99,9 @@ class _ChoiceSection<T> extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             const gap = AppSpace.sm;
-            final preferredColumns =
-                options.length > 3 && constraints.maxWidth < 560
-                ? 3
-                : options.length;
             final fittingColumns =
                 ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
-            final columnCount = fittingColumns >= preferredColumns
-                ? preferredColumns
-                : fittingColumns.clamp(1, 3);
+            final columnCount = fittingColumns.clamp(1, options.length);
             final width =
                 (constraints.maxWidth - gap * (columnCount - 1)) / columnCount;
             return Wrap(
@@ -228,50 +175,6 @@ class _OptionCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AccentPreview extends StatelessWidget {
-  const _AccentPreview(this.tone);
-
-  final AppAccentTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkFor(tone)
-        : AppColors.lightFor(tone);
-    return Container(
-      width: 68,
-      height: 48,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: palette.canvas,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 23,
-            height: 23,
-            decoration: BoxDecoration(
-              color: palette.accent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: palette.accentSoft,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
       ),
     );
   }
