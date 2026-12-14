@@ -9,6 +9,7 @@ import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/utils/formatters.dart';
 import 'package:qinghe_app/data/models/timetable.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
 
 class TimetableWidgetSync extends GetxService {
@@ -84,6 +85,16 @@ class TimetableWidgetSync extends GetxService {
           ),
       ],
       'appearance': appearance,
+      'exams': [
+        for (final exam in timetable.exams)
+          {
+            'date': TimetableExam.formatDay(exam.date),
+            'name': exam.courseName,
+            'time': exam.timeLabel,
+            'location': exam.location,
+            'seat': exam.seat,
+          },
+      ],
       'lessons': [
         for (final rule in timetable.rules)
           {
@@ -119,6 +130,10 @@ class TimetableWidgetSync extends GetxService {
       'todayColumn': pair(
         light.accentSoft.withValues(alpha: 0.55),
         dark.accentSoft.withValues(alpha: 0.55),
+      ),
+      'examBackground': pair(
+        light.accentSoft.withValues(alpha: opacity),
+        dark.accentSoft.withValues(alpha: opacity),
       ),
       'line': pair(light.line, dark.line),
       'showTime': _appearance.scheduleShowTime.value,

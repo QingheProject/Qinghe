@@ -1,5 +1,6 @@
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/models/teaching_week.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/repositories/timetable_source.dart';
 
 /// 虚构的示例课表，在本地数据库接入前供界面展示使用。
@@ -54,6 +55,9 @@ class SampleTimetableRepository implements TimetableSource {
   @override
   int? teachingWeekOn(DateTime date) =>
       teachingWeekOf(date, week1Monday, weekCount: weekCount);
+
+  @override
+  List<TimetableExam> examsOn(DateTime date) => const [];
 
   @override
   List<LessonOccurrence> lessonsOn(DateTime date) {

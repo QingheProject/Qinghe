@@ -29,8 +29,16 @@ internal data class WidgetWeek(
     val periodEnds: List<String> = emptyList(),
 )
 
+internal data class WidgetExam(
+    val name: String,
+    val time: String,
+    val location: String,
+    val seat: String,
+)
+
 internal data class WidgetDay(
     val week: WidgetWeek?,
+    val exams: List<WidgetExam>,
     val style: WidgetWeekStyle,
 )
 
@@ -76,7 +84,16 @@ internal object WidgetTimetableStore {
     @Synchronized
     fun readDay(context: Context, date: LocalDate): WidgetDay? = readSnapshot(context) { snapshot ->
         val style = WidgetWeekStyle(snapshot.optJSONObject("appearance"))
-        WidgetDay(readWeek(snapshot, mondayOf(date), style), style)
+        val day = date.toString()
+        val exams = buildList {
+            val entries = snapshot.optJSONArray("exams") ?: return@buildList
+            for (index in 0 until entries.length()) {
+                val exam = entries.getJSONObject(index)
+                if (exam.optString("date") != day) continue
+                add(WidgetExam(exam.getString("name"), exam.optString("time"), exam.optString("location"), exam.optString("seat")))
+            }
+        }
+        WidgetDay(readWeek(snapshot, mondayOf(date), style), exams, style)
     }
 
     @Synchronized

@@ -330,4 +330,8 @@ class LocalTimetableRepository implements TimetableSource {
   @override
   List<LessonOccurrence> lessonsOn(DateTime date) =>
       active?.lessonsOn(date) ?? const [];
+
+  @override
+  List<TimetableExam> examsOn(DateTime date) =>
+      active?.examsOn(date) ?? const [];
 }

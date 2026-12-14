@@ -20,6 +20,7 @@ import 'package:qinghe_app/features/home/controllers/home_controller.dart';
 import 'package:qinghe_app/features/home/widgets/course_activity_heatmap.dart';
 import 'package:qinghe_app/features/home/widgets/lesson_sheet.dart';
 import 'package:qinghe_app/features/home/widgets/today_lessons.dart';
+import 'package:qinghe_app/features/schedule/widgets/exam_sheet.dart';
 import 'package:qinghe_app/features/timetable_import/views/jwxt_grades_page.dart';
 
 /// 首页：当前课程、今日安排和本周课程活跃度。
@@ -118,9 +119,11 @@ class _HomePageState extends State<HomePage>
           CourseActivityHeatmap(activity: courseActivity, today: now),
           TodayLessons(
             lessons: lessons,
+            exams: _controller.exams,
             minuteOfDay: minute,
             focusLesson: _controller.focusLesson,
             onOpen: openLesson,
+            onOpenExam: (exam) => showExamDialog(context, exam),
             colorScheme:
                 appearance?.courseColorScheme.value ?? CourseColorScheme.qinghe,
             saturation: appearance?.scheduleCourseSaturation.value ?? 1,

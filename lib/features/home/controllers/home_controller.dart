@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/repositories/timetable_source.dart';
 
 /// 首页的今日概览状态。时钟可注入，便于测试固定时刻。
@@ -14,6 +15,7 @@ class HomeController extends GetxController {
 
   late final Rx<DateTime> now;
   List<LessonOccurrence> get lessons => _repository.lessonsOn(now.value);
+  List<TimetableExam> get exams => _repository.examsOn(now.value);
 
   int get minuteOfDay => now.value.hour * 60 + now.value.minute;
 

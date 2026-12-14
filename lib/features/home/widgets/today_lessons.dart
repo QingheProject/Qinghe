@@ -7,22 +7,27 @@ import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_tag.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
 
 class TodayLessons extends StatelessWidget {
   const TodayLessons({
     required this.lessons,
+    required this.exams,
     required this.minuteOfDay,
     required this.focusLesson,
     required this.onOpen,
+    required this.onOpenExam,
     this.colorScheme = CourseColorScheme.qinghe,
     this.saturation = 1,
     super.key,
   });
 
   final List<LessonOccurrence> lessons;
+  final List<TimetableExam> exams;
   final int minuteOfDay;
   final LessonOccurrence? focusLesson;
   final ValueChanged<LessonOccurrence> onOpen;
+  final ValueChanged<TimetableExam> onOpenExam;
   final CourseColorScheme colorScheme;
   final double saturation;
 
@@ -33,10 +38,46 @@ class TodayLessons extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
+    final entries = <({int? start, int? end, Color marker, Widget card})>[];
+    for (final lesson in lessons) {
+      final tone = CoursePalette.of(
+        context,
+        lesson.colorIndex,
+        colorScheme,
+        saturation,
+      );
+      entries.add((
+        start: lesson.startMinute,
+        end: lesson.endMinute,
+        marker: tone.foreground,
+        card: _LessonCard(
+          lesson: lesson,
+          minuteOfDay: minuteOfDay,
+          isFocus: lesson.id == focusLesson?.id,
+          tone: tone,
+          onTap: () => onOpen(lesson),
+        ),
+      ));
+    }
+    for (final exam in exams) {
+      final start = exam.startMinute;
+      final end = exam.endMinute;
+      entries.add((
+        start: start,
+        end: start != null && end != null && end > start ? end : null,
+        marker: colors.accent,
+        card: _ExamCard(exam: exam, onTap: () => onOpenExam(exam)),
+      ));
+    }
+    if (exams.isNotEmpty) {
+      entries.sort(
+        (a, b) => (a.start ?? 24 * 60).compareTo(b.start ?? 24 * 60),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (lessons.isEmpty)
+        if (entries.isEmpty)
           AppPanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,7 +95,7 @@ class TodayLessons extends StatelessWidget {
         else
           Stack(
             children: [
-              if (lessons.length > 1)
+              if (entries.length > 1)
                 Positioned(
                   left: _timeWidth + (_trackWidth - 2) / 2,
                   top: AppSpace.xl,
@@ -64,7 +105,7 @@ class TodayLessons extends StatelessWidget {
                 ),
               Column(
                 children: [
-                  for (final (index, lesson) in lessons.indexed) ...[
+                  for (final (index, entry) in entries.indexed) ...[
                     if (index > 0) const SizedBox(height: AppSpace.md),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,14 +117,16 @@ class TodayLessons extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                _TimelineTime(
-                                  minute: lesson.startMinute,
-                                  style: text.labelLarge,
-                                ),
-                                _TimelineTime(
-                                  minute: lesson.endMinute,
-                                  style: text.labelSmall,
-                                ),
+                                if (entry.start case final start?)
+                                  _TimelineTime(
+                                    minute: start,
+                                    style: text.labelLarge,
+                                  ),
+                                if (entry.end case final end?)
+                                  _TimelineTime(
+                                    minute: end,
+                                    style: text.labelSmall,
+                                  ),
                               ],
                             ),
                           ),
@@ -98,12 +141,7 @@ class TodayLessons extends StatelessWidget {
                                 height: 12,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: CoursePalette.of(
-                                    context,
-                                    lesson.colorIndex,
-                                    colorScheme,
-                                    saturation,
-                                  ).foreground,
+                                  color: entry.marker,
                                   border: Border.all(
                                     color: colors.canvas,
                                     width: 2,
@@ -113,20 +151,7 @@ class TodayLessons extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Expanded(
-                          child: _LessonCard(
-                            lesson: lesson,
-                            minuteOfDay: minuteOfDay,
-                            isFocus: lesson.id == focusLesson?.id,
-                            tone: CoursePalette.of(
-                              context,
-                              lesson.colorIndex,
-                              colorScheme,
-                              saturation,
-                            ),
-                            onTap: () => onOpen(lesson),
-                          ),
-                        ),
+                        Expanded(child: entry.card),
                       ],
                     ),
                   ],
@@ -135,6 +160,56 @@ class TodayLessons extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+class _ExamCard extends StatelessWidget {
+  const _ExamCard({required this.exam, required this.onTap});
+
+  final TimetableExam exam;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final details = [
+      if (!exam.hasTime) '时间待定',
+      if (exam.location.isNotEmpty) exam.location,
+      if (exam.seat.isNotEmpty) '座位 ${exam.seat}',
+    ].join(' · ');
+    return Pressable(
+      key: ValueKey('today-exam-${exam.id}'),
+      onTap: onTap,
+      color: colors.accentSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(AppIcons.calendarCheck, size: 16, color: colors.accent),
+                const SizedBox(width: AppSpace.xs),
+                Expanded(
+                  child: Text(
+                    '考试 · ${exam.courseName}',
+                    style: text.titleMedium?.copyWith(color: colors.accent),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                Icon(AppIcons.chevronRight, size: 16, color: colors.accent),
+              ],
+            ),
+            if (details.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.xs),
+              Text(details, style: text.bodySmall),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

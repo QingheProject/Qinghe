@@ -5,7 +5,12 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/app/widgets/app_detail_dialog.dart';
 import 'package:qinghe_app/data/import/jwxt/jwxt_grades.dart';
+import 'package:qinghe_app/data/import/timetable_import_preview.dart';
+import 'package:qinghe_app/data/models/semester_config.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
+import 'package:qinghe_app/data/models/timetable_rule.dart';
 import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
+import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:qinghe_app/data/repositories/sample_timetable_repository.dart';
 import 'package:qinghe_app/data/sources/swust_source.dart';
 import 'package:qinghe_app/features/home/controllers/home_controller.dart';
@@ -15,6 +20,93 @@ import 'package:qinghe_app/features/home/widgets/today_lessons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('首页按时间展示当天课程和考试，考试独占一天时也会出现', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(940, 900);
+    addTearDown(tester.view.reset);
+    addTearDown(Get.reset);
+    SharedPreferences.setMockInitialValues({});
+    Get.put(StudentProfileController());
+    Get.put(LocalAcademicRepository());
+    var now = DateTime(2026, 11, 20, 7);
+    final table = LocalTimetableRepository();
+    await table.save(
+      TimetableImportPreview(
+        base: null,
+        config: SemesterConfig(
+          name: '示例学期',
+          week1Monday: DateTime(2026, 11, 16),
+          weekCount: 1,
+          periodStartTimes: ['08:00', '14:00'],
+          periodDurationMinutes: 45,
+        ),
+        incoming: [
+          for (final period in [1, 2])
+            TimetableRule(
+              id: 'rule-$period',
+              courseId: 'course-$period',
+              name: '示例课程 $period',
+              weekday: DateTime.friday,
+              weeks: const [1],
+              startPeriod: period,
+              endPeriod: period,
+            ),
+        ],
+      ),
+      exams: [
+        TimetableExam(
+          id: 'morning',
+          courseName: '示例考试甲',
+          date: now,
+          startMinute: 630,
+          endMinute: 705,
+          location: '示例考场',
+          seat: '12',
+        ),
+        TimetableExam(
+          id: 'no-time',
+          courseName: '示例考试乙',
+          date: DateTime(2026, 11, 30),
+        ),
+      ],
+    );
+    final controller = Get.put(HomeController(table, clock: () => now));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: HomePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final exam = find.byKey(const ValueKey('today-exam-morning'));
+    final y = tester.getTopLeft(exam).dy;
+    expect(y, greaterThan(tester.getTopLeft(find.text('示例课程 1')).dy));
+    expect(y, lessThan(tester.getTopLeft(find.text('示例课程 2')).dy));
+    expect(find.text('10:30'), findsOneWidget);
+    expect(find.text('11:45'), findsOneWidget);
+    expect(find.text('示例考场 · 座位 12'), findsOneWidget);
+    expect(find.text('考试 · 示例考试乙'), findsNothing);
+
+    await tester.tap(exam);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AppDetailDialog>(find.byType(AppDetailDialog)).label,
+      '考试详情',
+    );
+    expect(find.text('10:30–11:45'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    now = DateTime(2026, 11, 30);
+    controller.refreshClock();
+    await tester.pumpAndSettle();
+    expect(find.text('考试 · 示例考试乙'), findsOneWidget);
+    expect(find.text('时间待定'), findsOneWidget);
+    expect(find.text('课表今天请假啦，去做点喜欢的事吧。'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('热力表在时间线之上，课程卡留有间距且可打开详情', (tester) async {
     final semantics = tester.ensureSemantics();
     tester.view.devicePixelRatio = 1;

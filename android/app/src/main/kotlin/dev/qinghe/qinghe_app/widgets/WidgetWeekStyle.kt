@@ -15,6 +15,7 @@ internal class WidgetWeekStyle(private val colors: JSONObject? = null) {
     val accent = color("accent", 0xFF1F7A5A, 0xFF4FBF91)
     val onAccent = color("onAccent", 0xFFFFFFFF, 0xFF07170F)
     val todayColumn = color("todayColumn", 0x8CDCEEE5, 0x8C1B3429)
+    val examBackground = color("examBackground", 0xFFDCEEE5, 0xFF1B3429)
     val line = color("line", 0xFFE3E3E3, 0xFF303030)
     val showTime = colors?.optBoolean("showTime", true) ?: true
     val showGridLines = colors?.optBoolean("showGridLines", true) ?: true

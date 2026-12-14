@@ -79,6 +79,22 @@ private fun readToday(context: Context, date: LocalDate): TodaySnapshot {
                 )
             }
         }
+        for (exam in day?.exams.orEmpty()) {
+            val detail = buildList {
+                if (style.showTime && exam.time.isEmpty()) add("时间待定")
+                if (style.showLocation && exam.location.isNotBlank()) add(exam.location)
+                if (exam.seat.isNotBlank()) add("座位 ${exam.seat}")
+            }.joinToString(" · ")
+            add(
+                TodayEntry(
+                    "考试 · ${exam.name}",
+                    detail,
+                    exam.time.substringBefore('–'),
+                    exam.time.substringAfter('–', ""),
+                    WidgetCourseTone(style.examBackground, style.accent),
+                ),
+            )
+        }
     }.sortedBy { it.start.ifEmpty { "24:00" } }
     return TodaySnapshot(date, entries, style)
 }
