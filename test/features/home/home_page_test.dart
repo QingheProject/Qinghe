@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/app/widgets/app_detail_dialog.dart';
+import 'package:qinghe_app/app/widgets/brand_mark.dart';
+import 'package:qinghe_app/app/widgets/reveal.dart';
 import 'package:qinghe_app/data/import/jwxt/jwxt_grades.dart';
 import 'package:qinghe_app/data/import/timetable_import_preview.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
@@ -17,9 +20,53 @@ import 'package:qinghe_app/features/home/controllers/home_controller.dart';
 import 'package:qinghe_app/features/home/views/home_page.dart';
 import 'package:qinghe_app/features/home/widgets/course_activity_heatmap.dart';
 import 'package:qinghe_app/features/home/widgets/today_lessons.dart';
+import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
+import 'package:qinghe_app/features/splash/views/splash_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('课表动画只在启动页播放，进入和返回首页直接展示内容', (tester) async {
+    addTearDown(Get.reset);
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    await tester.pumpWidget(const QingheApp());
+    expect(
+      find.descendant(
+        of: find.byType(SplashPage),
+        matching: find.byType(BrandMark),
+      ),
+      findsOneWidget,
+    );
+
+    final home = find.byType(HomePage);
+    for (var frame = 0; frame < 40 && home.evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    void expectHomeContent() {
+      expect(home, findsOneWidget);
+      expect(find.byType(CourseActivityHeatmap), findsOneWidget);
+      expect(
+        find.descendant(of: home, matching: find.byType(BrandMark)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: home, matching: find.byType(Reveal)),
+        findsNothing,
+      );
+    }
+
+    expectHomeContent();
+    await tester.pumpAndSettle();
+
+    final shell = Get.find<ShellController>();
+    await shell.selectSection(2, animate: false);
+    await tester.pump();
+    await shell.selectSection(0, animate: false);
+    await tester.pump();
+    expectHomeContent();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('首页按时间展示当天课程和考试，考试独占一天时也会出现', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(940, 900);

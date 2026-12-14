@@ -5,14 +5,12 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/utils/formatters.dart';
 import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_tag.dart';
-import 'package:qinghe_app/app/widgets/reveal.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
 import 'package:qinghe_app/data/sources/school_registry.dart';
@@ -31,15 +29,9 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
-    with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage> {
   final _controller = Get.find<HomeController>();
-  late final AnimationController _entrance = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  );
   Timer? _ticker;
-  bool _started = false;
 
   @override
   void initState() {
@@ -51,21 +43,8 @@ class _HomePageState extends State<HomePage>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (AppMotion.reduced(context)) {
-      _entrance.value = 1;
-    } else {
-      _entrance.forward();
-    }
-  }
-
-  @override
   void dispose() {
     _ticker?.cancel();
-    _entrance.dispose();
     super.dispose();
   }
 
@@ -144,9 +123,9 @@ class _HomePageState extends State<HomePage>
                   AppSpace.xs,
             ),
             children: [
-              for (var i = 0; i < sections.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppSpace.xl),
-                Reveal.step(animation: _entrance, index: i, child: sections[i]),
+              for (final (index, section) in sections.indexed) ...[
+                if (index > 0) const SizedBox(height: AppSpace.xl),
+                section,
               ],
             ],
           ),
