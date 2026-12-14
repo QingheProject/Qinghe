@@ -214,7 +214,10 @@ void main() {
     expect(find.text('2.3.4（构建 12）'), findsOneWidget);
     expect(find.text('QingheProject/Qinghe'), findsOneWidget);
     expect(find.text('作者'), findsOneWidget);
-    expect(find.text('作者 QQ'), findsOneWidget);
+    expect(find.text('作者 QQ'), findsNothing);
+    final qqGroup = find.text('QQ 交流群');
+    expect(qqGroup, findsOneWidget);
+    expect(find.text('1135791915'), findsOneWidget);
     expect(find.text('赞助 QQ'), findsNothing);
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -239,6 +242,28 @@ void main() {
     expect(copyFeedback?.method, 'showAfterCopy');
     expect(copyFeedback?.arguments, '已复制 GitHub 仓库链接');
     expect(find.byType(SnackBar), findsNothing);
+
+    const qqChannel = MethodChannel('dev.qinghe.qinghe_app/qq_group');
+    MethodCall? groupRequest;
+    var qqAvailable = true;
+    messenger.setMockMethodCallHandler(qqChannel, (call) async {
+      groupRequest = call;
+      return qqAvailable;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(qqChannel, null));
+    await tester.ensureVisible(qqGroup);
+    await tester.tap(qqGroup);
+    await tester.pumpAndSettle();
+    expect(groupRequest?.method, 'openGroup');
+    expect(groupRequest?.arguments, '1135791915');
+    expect(copiedLink, 'https://github.com/QingheProject/Qinghe');
+
+    qqAvailable = false;
+    await tester.tap(qqGroup);
+    await tester.pumpAndSettle();
+    expect(copiedLink, '1135791915');
+    expect(copyFeedback?.arguments, '已复制群号，可在 QQ 搜索加入');
+
     messenger.setMockMethodCallHandler(SystemChannels.platform, null);
     messenger.setMockMethodCallHandler(feedbackChannel, null);
     await tester.pageBack();

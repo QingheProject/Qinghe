@@ -5,6 +5,7 @@ import android.app.Notification.Action
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -78,6 +79,14 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             }
+        MethodChannel(messenger, "dev.qinghe.qinghe_app/qq_group")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "openGroup") {
+                    result.success(openQqGroup(call.arguments as? String))
+                } else {
+                    result.notImplemented()
+                }
+            }
         channel = MethodChannel(messenger, channelName)
             .apply {
                 setMethodCallHandler { call, result ->
@@ -110,6 +119,26 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+    }
+
+    private fun openQqGroup(group: String?): Boolean {
+        if (group.isNullOrEmpty() || group.any { it !in '0'..'9' }) return false
+        val uri = Uri.parse("mqqapi://card/show_pslcard").buildUpon()
+            .appendQueryParameter("src_type", "internal")
+            .appendQueryParameter("version", "1")
+            .appendQueryParameter("uin", group)
+            .appendQueryParameter("card_type", "group")
+            .appendQueryParameter("source", "qrcode")
+            .build()
+        val intent = Intent(Intent.ACTION_VIEW, uri).setPackage("com.tencent.mobileqq")
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     /** 小米焦点通知权限、系统版本与厂商，供设置页展示。 */

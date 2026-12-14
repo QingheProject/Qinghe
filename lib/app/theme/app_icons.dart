@@ -29,6 +29,7 @@ abstract final class AppIcons {
   static const table = PhosphorIconsBold.table;
   static const upload = PhosphorIconsBold.fileArrowUp;
   static const code = PhosphorIconsBold.code;
+  static const chat = PhosphorIconsBold.chatCircleDots;
   static const copy = PhosphorIconsBold.copy;
   static const check = PhosphorIconsBold.check;
   static const add = PhosphorIconsBold.plus;

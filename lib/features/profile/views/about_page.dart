@@ -10,8 +10,7 @@ import 'package:qinghe_app/app/widgets/brand_mark.dart';
 
 const _repository = 'https://github.com/QingheProject/Qinghe';
 const _author = 'TeAnli';
-// 发布构建通过 --dart-define 提供公开的作者 QQ。
-const _authorQq = String.fromEnvironment('QINGHE_AUTHOR_QQ');
+const _qqGroup = '1135791915';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
@@ -24,6 +23,9 @@ class _AboutPageState extends State<AboutPage> {
   static const _copyFeedback = MethodChannel(
     'dev.qinghe.qinghe_app/clipboard_feedback',
   );
+  static const _qqGroupChannel = MethodChannel(
+    'dev.qinghe.qinghe_app/qq_group',
+  );
   late final _packageInfo = PackageInfo.fromPlatform();
 
   Future<void> _copy(String value, String message) async {
@@ -34,6 +36,22 @@ class _AboutPageState extends State<AboutPage> {
     } else {
       showAppToast(context, message);
     }
+  }
+
+  Future<void> _openQqGroup() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final opened = await _qqGroupChannel.invokeMethod<bool>(
+          'openGroup',
+          _qqGroup,
+        );
+        if (opened == true) return;
+      } on MissingPluginException {
+        // 当前平台没有群名片入口时，使用下方的复制操作。
+      }
+    }
+    if (!mounted) return;
+    await _copy(_qqGroup, '已复制群号，可在 QQ 搜索加入');
   }
 
   @override
@@ -59,6 +77,7 @@ class _AboutPageState extends State<AboutPage> {
               ),
               const SizedBox(height: AppSpace.lg),
               AppListGroup(
+                title: '应用信息',
                 children: [
                   FutureBuilder<PackageInfo>(
                     future: _packageInfo,
@@ -79,6 +98,18 @@ class _AboutPageState extends State<AboutPage> {
                       );
                     },
                   ),
+                  const AppListRow(
+                    icon: AppIcons.user,
+                    title: '作者',
+                    subtitle: _author,
+                    trailing: SizedBox.shrink(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.lg),
+              AppListGroup(
+                title: '项目与社区',
+                children: [
                   AppListRow(
                     icon: AppIcons.code,
                     title: 'GitHub 仓库',
@@ -86,22 +117,11 @@ class _AboutPageState extends State<AboutPage> {
                     onTap: () => _copy(_repository, '已复制 GitHub 仓库链接'),
                     trailing: const Icon(AppIcons.copy, size: 18),
                   ),
-                  const AppListRow(
-                    icon: AppIcons.user,
-                    title: '作者',
-                    subtitle: _author,
-                    trailing: SizedBox.shrink(),
-                  ),
                   AppListRow(
-                    icon: AppIcons.user,
-                    title: '作者 QQ',
-                    subtitle: _authorQq.isEmpty ? '未公开' : _authorQq,
-                    onTap: _authorQq.isEmpty
-                        ? null
-                        : () => _copy(_authorQq, '已复制作者 QQ'),
-                    trailing: _authorQq.isEmpty
-                        ? const SizedBox.shrink()
-                        : const Icon(AppIcons.copy, size: 18),
+                    icon: AppIcons.chat,
+                    title: 'QQ 交流群',
+                    subtitle: _qqGroup,
+                    onTap: _openQqGroup,
                   ),
                 ],
               ),
