@@ -71,7 +71,7 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
             padding: AppPageContent.padding,
             itemCount: 1 + (_coursesExpanded ? count : 0),
             separatorBuilder: (_, index) =>
-                SizedBox(height: index == 0 ? 0 : AppSpace.md),
+                SizedBox(height: index == 0 ? AppSpace.sm : AppSpace.md),
             itemBuilder: (context, index) {
               if (index > 0) {
                 return _CourseGradeCard(attempts: courses[index - 1]);
@@ -79,19 +79,7 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(scope, style: text.titleMedium),
-                  const SizedBox(height: AppSpace.md),
-                  AppAcademicSummary(
-                    grades: grades,
-                    gpaMaximum: widget.gpaMaximum,
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    '绩点按课程学分加权估算。同一学期的同一门课只计一次，有已公布的补考成绩时以补考为准。',
-                    style: text.bodySmall,
-                  ),
                   if (years.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.xl),
                     _GradePair(
                       first: _GradeFilter(
                         key: const ValueKey('academic-year-filter'),
@@ -115,7 +103,18 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                             : (term) => setState(() => _term = term),
                       ),
                     ),
+                    const SizedBox(height: AppSpace.xl),
                   ],
+                  AppSectionHeader(title: scope),
+                  AppAcademicSummary(
+                    grades: grades,
+                    gpaMaximum: widget.gpaMaximum,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Text(
+                    '绩点按学分加权估算。同一学期的同一门课只计一次，补考成绩公布后以补考为准。',
+                    style: text.bodySmall,
+                  ),
                   const SizedBox(height: AppSpace.xl),
                   if (count == 0) ...[
                     AppSectionHeader(title: coursesTitle),
@@ -129,20 +128,22 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                       expanded: _coursesExpanded,
                       child: Pressable(
                         key: const ValueKey('academic-courses-toggle'),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        color: context.colors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         onTap: () => setState(
                           () => _coursesExpanded = !_coursesExpanded,
                         ),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 44),
+                          constraints: const BoxConstraints(minHeight: 48),
                           child: Row(
                             children: [
+                              const SizedBox(width: AppSpace.lg),
                               Expanded(
                                 child: Semantics(
                                   header: true,
                                   child: Text(
                                     coursesTitle,
-                                    style: text.titleLarge,
+                                    style: text.titleMedium,
                                   ),
                                 ),
                               ),
@@ -159,6 +160,7 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                                   size: 20,
                                 ),
                               ),
+                              const SizedBox(width: AppSpace.lg),
                             ],
                           ),
                         ),
@@ -232,7 +234,7 @@ class _GradeFilter extends StatelessWidget {
     return AppFieldLabel(
       label: label,
       child: Pressable(
-        color: colors.surfaceMuted,
+        color: onChanged == null ? colors.surfaceMuted : colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onChanged == null ? null : () => _select(context),
         child: ConstrainedBox(
@@ -382,18 +384,31 @@ class _GradeAttempt extends StatelessWidget {
             Flexible(
               child: Align(
                 alignment: Alignment.topRight,
-                child: Semantics(
-                  label: '成绩 $score',
-                  excludeSemantics: true,
-                  child: Text(
-                    score,
-                    textAlign: TextAlign.end,
-                    style: text.titleMedium?.copyWith(
-                      color: grade.score.isEmpty
-                          ? colors.inkMuted
-                          : standalone || grade.isMakeup
-                          ? colors.accent
-                          : colors.ink,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: grade.score.isNotEmpty && standalone
+                        ? colors.accentSoft
+                        : colors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Semantics(
+                    label: '成绩 $score',
+                    excludeSemantics: true,
+                    child: Text(
+                      score,
+                      textAlign: TextAlign.end,
+                      style: text.titleMedium?.copyWith(
+                        color: grade.score.isEmpty
+                            ? colors.inkMuted
+                            : standalone || grade.isMakeup
+                            ? colors.accent
+                            : colors.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),

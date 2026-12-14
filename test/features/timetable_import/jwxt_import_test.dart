@@ -218,6 +218,11 @@ void main() {
     expect(find.text('2.50'), findsOneWidget);
     expect(find.text('/ 5'), findsOneWidget);
     final gpaRing = find.byType(CircularProgressIndicator);
+    final yearFilter = find.byKey(const ValueKey('academic-year-filter'));
+    expect(
+      tester.getTopLeft(yearFilter).dy,
+      lessThan(tester.getTopLeft(gpaRing).dy),
+    );
     double? ratio() => tester.widget<CircularProgressIndicator>(gpaRing).value;
     expect(ratio(), 0.5);
     expect(find.text('课程学分合计'), findsOneWidget);
@@ -230,7 +235,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('示例课程甲'), findsNothing);
     expect(find.text('课程成绩 · 3 门'), findsOneWidget);
-    final yearFilter = find.byKey(const ValueKey('academic-year-filter'));
     final sheet = find.byType(AppSheet);
     Finder sheetOption(String label) =>
         find.descendant(of: sheet, matching: find.text(label));
