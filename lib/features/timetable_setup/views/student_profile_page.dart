@@ -24,11 +24,13 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
   final _profile = Get.find<StudentProfileController>();
   late String _school = _profile.school;
   late final _nickname = TextEditingController(text: _profile.nickname);
+  late final _grade = TextEditingController(text: _profile.grade);
   bool _saving = false;
 
   @override
   void dispose() {
     _nickname.dispose();
+    _grade.dispose();
     super.dispose();
   }
 
@@ -56,6 +58,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       await _profile.save(
         school: _school.trim(),
         nickname: _nickname.text.trim(),
+        grade: _grade.text.trim(),
       );
       if (mounted) _next();
     } on Exception {
@@ -136,6 +139,22 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                         ],
                       ),
                     ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              AppFieldLabel(
+                label: '年级（选填）',
+                child: TextField(
+                  key: const ValueKey('setup-grade'),
+                  controller: _grade,
+                  maxLength: 16,
+                  style: text.bodyMedium,
+                  decoration: InputDecoration(
+                    hintText: '例如：2024级 / 大二',
+                    prefixIcon: const Icon(AppIcons.calendarCheck, size: 20),
+                    prefixIconColor: colors.inkMuted,
+                    counterText: '',
                   ),
                 ),
               ),

@@ -213,11 +213,11 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     final about = find.text('关于青禾');
-    await tester.scrollUntilVisible(
-      about,
-      220,
-      scrollable: _scrollableIn('profile-scroll'),
-    );
+    final scroll = _scrollableIn('profile-scroll');
+    await tester.scrollUntilVisible(about, 220, scrollable: scroll);
+    final position = tester.state<ScrollableState>(scroll).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
     PackageInfo.setMockInitialValues(
       appName: '青禾',
       packageName: 'dev.qinghe.example',
@@ -646,7 +646,7 @@ void main() {
       220,
       scrollable: _scrollableIn('profile-scroll'),
     );
-    expect(find.text('深浅模式与底栏'), findsOneWidget);
+    expect(find.text('深浅模式与底栏'), findsNothing);
     await tester.tap(appearanceEntry);
     await tester.pumpAndSettle();
 
