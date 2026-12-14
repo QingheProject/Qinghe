@@ -22,6 +22,16 @@ import 'package:qinghe_app/features/splash/bindings/splash_binding.dart';
 import 'package:qinghe_app/features/splash/views/splash_page.dart';
 
 abstract final class AppPages {
+  static GetPage<void> _secondaryPage({
+    required String name,
+    required GetPageBuilder page,
+  }) => GetPage<void>(
+    name: name,
+    page: page,
+    transition: Transition.rightToLeft,
+    curve: Get.defaultTransitionCurve,
+  );
+
   static final routes = <GetPage<void>>[
     GetPage<void>(
       name: AppRoutes.splash,
@@ -42,42 +52,26 @@ abstract final class AppPages {
       transition: Transition.fadeIn,
       transitionDuration: AppMotion.medium,
     ),
-    GetPage<void>(
-      name: AppRoutes.appearance,
-      page: AppearancePage.new,
-      transition: Transition.rightToLeft,
-    ),
-    GetPage<void>(
+    _secondaryPage(name: AppRoutes.appearance, page: AppearancePage.new),
+    _secondaryPage(
       name: AppRoutes.scheduleAppearance,
       page: ScheduleAppearancePage.new,
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
+    _secondaryPage(
       name: AppRoutes.studentProfile,
       page: () => StudentProfilePage(firstRun: Get.arguments == true),
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
+    _secondaryPage(
       name: AppRoutes.schoolPicker,
       page: () => SchoolPickerPage(selected: '${Get.arguments ?? ''}'),
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
+    _secondaryPage(
       name: AppRoutes.timetableImport,
       page: () => TimetableImportPage(firstRun: Get.arguments == true),
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
-      name: AppRoutes.reminders,
-      page: ReminderSettingsPage.new,
-      transition: Transition.rightToLeft,
-    ),
-    GetPage<void>(
-      name: AppRoutes.about,
-      page: AboutPage.new,
-      transition: Transition.rightToLeft,
-    ),
-    GetPage<void>(
+    _secondaryPage(name: AppRoutes.reminders, page: ReminderSettingsPage.new),
+    _secondaryPage(name: AppRoutes.about, page: AboutPage.new),
+    _secondaryPage(
       name: AppRoutes.addLesson,
       page: () {
         final args = Get.arguments;
@@ -90,14 +84,9 @@ abstract final class AppPages {
         }
         return const AddLessonPage(weekday: 1, period: 1);
       },
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
-      name: AppRoutes.jsonImport,
-      page: JsonImportPage.new,
-      transition: Transition.rightToLeft,
-    ),
-    GetPage<void>(
+    _secondaryPage(name: AppRoutes.jsonImport, page: JsonImportPage.new),
+    _secondaryPage(
       name: AppRoutes.semesterConfig,
       page: () {
         final args = Get.arguments;
@@ -109,17 +98,11 @@ abstract final class AppPages {
           examIssue: args is SemesterConfigArgs ? args.examIssue : '',
         );
       },
-      transition: Transition.rightToLeft,
     ),
-    GetPage<void>(
-      name: AppRoutes.exams,
-      page: ExamListPage.new,
-      transition: Transition.rightToLeft,
-    ),
-    GetPage<void>(
+    _secondaryPage(name: AppRoutes.exams, page: ExamListPage.new),
+    _secondaryPage(
       name: AppRoutes.jwxtImport,
       page: () => JwxtImportPage(source: Get.arguments as SchoolSource),
-      transition: Transition.rightToLeft,
     ),
   ];
 }

@@ -657,6 +657,7 @@ void main() {
     final route = ModalRoute.of(themeContext) as GetPageRoute<void>;
     expect(route.transition, Transition.rightToLeft);
     expect(route.transitionDuration, Get.defaultTransitionDuration);
+    expect(route.curve, Get.defaultTransitionCurve);
     final appliedColors = Theme.of(themeContext).extension<AppColors>()!;
     expect(
       appliedColors.accent,
