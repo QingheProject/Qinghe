@@ -3,22 +3,48 @@
     android:height="108dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <!-- White sprout from BrandMark, inset for adaptive launcher masks. -->
+    <!-- Keep the timetable inside the adaptive launcher safe area. -->
     <group
         android:pivotX="50"
         android:pivotY="50"
-        android:scaleX="0.75"
-        android:scaleY="0.75">
+        android:scaleX="0.80"
+        android:scaleY="0.80">
         <path
-            android:pathData="M50,78 C50,64 50,50 50,40 M32,78 L68,78"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="5.5"
-            android:strokeLineCap="round" />
+            android:strokeColor="#FFE0EAE3"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"
+            android:pathData="M32,36.75 H74 M32,47.75 H74 M32,58.75 H74 M32,69.75 H74" />
         <path
-            android:pathData="M50,62 C40,62 26,56 24,42 C38,42 48,50 50,62 Z M50,48 C56,34 67,25 79,25 C79,39 67,49 50,48 Z"
-            android:fillColor="#FFFFFFFF"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="5.5"
-            android:strokeLineJoin="round" />
+            android:strokeColor="#FF9EBAA9"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:pathData="M26.25,42.25 H26.75 M26.25,53.25 H26.75 M26.25,64.25 H26.75" />
+        <path
+            android:strokeColor="#FFA8C5B4"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:pathData="M35.5,30.5 H41.5 M63.5,30.5 H69.5" />
+        <path
+            android:strokeColor="#FF54866C"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:pathData="M49.5,30.5 H55.5" />
+        <path
+            android:fillColor="#FFBDD8C5"
+            android:pathData="M35.5,39 H40.5 Q43,39 43,41.5 V52.5 Q43,55 40.5,55 H35.5 Q33,55 33,52.5 V41.5 Q33,39 35.5,39 Z" />
+        <path
+            android:fillColor="#FF54866C"
+            android:pathData="M50,43 H55 Q58,43 58,46 V67.5 Q58,70.5 55,70.5 H50 Q47,70.5 47,67.5 V46 Q47,43 50,43 Z" />
+        <path
+            android:strokeColor="#FFE5F1E8"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"
+            android:pathData="M50.75,47.75 H54.25" />
+        <path
+            android:fillColor="#FFA8C5B4"
+            android:pathData="M64,39 H71 Q73,39 73,41 V44 Q73,46 71,46 H64 Q62,46 62,44 V41 Q62,39 64,39 Z" />
+        <path
+            android:fillColor="#FFD1E4D7"
+            android:pathData="M64,56 H71 Q73,56 73,58 V63 Q73,65 71,65 H64 Q62,65 62,63 V58 Q62,56 64,56 Z" />
     </group>
 </vector>

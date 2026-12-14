@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 
-/// 青禾标志：青绿方块中的一株禾苗。
-///
-/// 传入 [progress] 时依次播放方块放大、线条描绘与叶片填充。
+/// 白底课表标志。传入 [progress] 时依次显现节次刻度和课程块。
 class BrandMark extends StatelessWidget {
   const BrandMark({this.size = 48, this.progress, super.key});
 
@@ -13,7 +10,6 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Semantics(
       image: true,
       label: '青禾',
@@ -22,8 +18,6 @@ class BrandMark extends StatelessWidget {
         child: CustomPaint(
           painter: _BrandMarkPainter(
             progress: progress ?? kAlwaysCompleteAnimation,
-            tile: colors.accent,
-            stroke: colors.onAccent,
           ),
         ),
       ),
@@ -32,86 +26,91 @@ class BrandMark extends StatelessWidget {
 }
 
 class _BrandMarkPainter extends CustomPainter {
-  _BrandMarkPainter({
-    required this.progress,
-    required this.tile,
-    required this.stroke,
-  }) : super(repaint: progress);
+  _BrandMarkPainter({required this.progress}) : super(repaint: progress);
 
   final Animation<double> progress;
-  final Color tile;
-  final Color stroke;
+
+  static final _tile = RRect.fromLTRBR(
+    0,
+    0,
+    100,
+    100,
+    const Radius.circular(23),
+  );
+  static const _accent = Color(0xFF54866C);
+  static const _blocks = [
+    (Rect.fromLTRB(33, 39, 43, 55), Color(0xFFBDD8C5), 2.5),
+    (Rect.fromLTRB(47, 43, 58, 70.5), _accent, 3.0),
+    (Rect.fromLTRB(62, 39, 73, 46), Color(0xFFA8C5B4), 2.0),
+    (Rect.fromLTRB(62, 56, 73, 65), Color(0xFFD1E4D7), 2.0),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress.value;
-    final tileT = AppMotion.interval(t, 0, 0.4);
-    final drawT = AppMotion.interval(t, 0.2, 0.8, Curves.easeInOutCubic);
-    final fillT = AppMotion.interval(t, 0.6, 1, Curves.easeOut);
-    final s = size.shortestSide;
+    final tile = AppMotion.interval(t, 0, 0.24);
+    final guides = AppMotion.interval(t, 0.14, 0.52);
+    final scale = size.shortestSide / 100;
 
     canvas
       ..save()
-      ..translate(s / 2, s / 2)
-      ..scale(0.6 + 0.4 * tileT)
-      ..translate(-s / 2, -s / 2)
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(scale * (0.92 + 0.08 * tile))
+      ..translate(-50, -50)
+      ..drawRRect(_tile, Paint()..color = Colors.white.withValues(alpha: tile))
       ..drawRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & Size.square(s),
-          Radius.circular(s * 0.28),
-        ),
-        Paint()..color = tile.withValues(alpha: tileT),
+        _tile.deflate(1),
+        Paint()
+          ..color = const Color(0xFFE3ECE5).withValues(alpha: tile)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+
+    final guide = Paint()
+      ..color = const Color(0xFFE0EAE3).withValues(alpha: guides)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (final y in [36.75, 47.75, 58.75, 69.75]) {
+      canvas.drawLine(Offset(32, y), Offset(32 + 42 * guides, y), guide);
+    }
+    for (final y in [41.0, 52.0, 63.0]) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(25, y, 28, y + 2.5, const Radius.circular(1.25)),
+        Paint()..color = const Color(0xFF9EBAA9).withValues(alpha: guides),
+      );
+    }
+    for (final x in [34.0, 48.0, 62.0]) {
+      final color = x == 48 ? _accent : const Color(0xFFA8C5B4);
+      canvas.drawRRect(
+        RRect.fromLTRBR(x, 29, x + 9, 32, const Radius.circular(1.5)),
+        Paint()..color = color.withValues(alpha: guides),
+      );
+    }
+
+    for (final (index, (rect, color, radius)) in _blocks.indexed) {
+      final begin = 0.35 + index * 0.10;
+      final fill = AppMotion.interval(t, begin, begin + 0.32);
+      final bounds = Rect.fromLTRB(
+        rect.left,
+        rect.top + rect.height * (1 - fill) * 0.20,
+        rect.right,
+        rect.bottom,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(bounds, Radius.circular(radius)),
+        Paint()..color = color.withValues(alpha: fill),
+      );
+    }
+    final detail = AppMotion.interval(t, 0.68, 0.9);
+    canvas
+      ..drawRRect(
+        RRect.fromLTRBR(50, 47, 55, 48.5, const Radius.circular(0.75)),
+        Paint()..color = const Color(0xFFE5F1E8).withValues(alpha: detail),
       )
       ..restore();
-
-    if (drawT <= 0) return;
-
-    final line = Paint()
-      ..color = stroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.055
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final leftLeaf = _leftLeaf(s);
-    final rightLeaf = _rightLeaf(s);
-
-    for (final path in [_stem(s), _ground(s), leftLeaf, rightLeaf]) {
-      for (final metric in path.computeMetrics()) {
-        canvas.drawPath(metric.extractPath(0, metric.length * drawT), line);
-      }
-    }
-
-    if (fillT > 0) {
-      final fill = Paint()..color = stroke.withValues(alpha: fillT);
-      canvas
-        ..drawPath(leftLeaf, fill)
-        ..drawPath(rightLeaf, fill);
-    }
   }
-
-  Path _stem(double s) => Path()
-    ..moveTo(0.5 * s, 0.78 * s)
-    ..cubicTo(0.5 * s, 0.64 * s, 0.5 * s, 0.5 * s, 0.5 * s, 0.4 * s);
-
-  Path _ground(double s) => Path()
-    ..moveTo(0.32 * s, 0.78 * s)
-    ..lineTo(0.68 * s, 0.78 * s);
-
-  Path _leftLeaf(double s) => Path()
-    ..moveTo(0.5 * s, 0.62 * s)
-    ..cubicTo(0.4 * s, 0.62 * s, 0.26 * s, 0.56 * s, 0.24 * s, 0.42 * s)
-    ..cubicTo(0.38 * s, 0.42 * s, 0.48 * s, 0.5 * s, 0.5 * s, 0.62 * s)
-    ..close();
-
-  Path _rightLeaf(double s) => Path()
-    ..moveTo(0.5 * s, 0.48 * s)
-    ..cubicTo(0.56 * s, 0.34 * s, 0.67 * s, 0.25 * s, 0.79 * s, 0.25 * s)
-    ..cubicTo(0.79 * s, 0.39 * s, 0.67 * s, 0.49 * s, 0.5 * s, 0.48 * s)
-    ..close();
 
   @override
   bool shouldRepaint(_BrandMarkPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.tile != tile ||
-      oldDelegate.stroke != stroke;
+      oldDelegate.progress != progress;
 }

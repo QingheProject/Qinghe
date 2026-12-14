@@ -28,7 +28,7 @@ class _SplashPageState extends State<SplashPage>
     _intro =
         AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 1700),
+          duration: const Duration(milliseconds: 1150),
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) _controller.leave();
         });
