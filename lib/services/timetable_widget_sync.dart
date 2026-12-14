@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/utils/formatters.dart';
 import 'package:qinghe_app/data/models/timetable.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
 
@@ -42,7 +43,6 @@ class TimetableWidgetSync extends GetxService {
         _appearance.scheduleShowLocation,
       ],
       (_) {
-        if (_timetable == null) return;
         _appearanceRefresh?.cancel();
         _appearanceRefresh = Timer(const Duration(milliseconds: 200), _publish);
       },
@@ -68,15 +68,22 @@ class TimetableWidgetSync extends GetxService {
     _pending = _pending.then((_) => _send(snapshot));
   }
 
-  Map<String, Object>? _snapshot(Timetable? timetable) {
-    if (timetable == null) return null;
+  Map<String, Object> _snapshot(Timetable? timetable) {
+    final appearance = _style();
+    if (timetable == null) return {'appearance': appearance};
     final config = timetable.config;
     return {
       'firstDay': config.firstDay,
       'weekCount': config.weekCount,
       'periodCount': config.periodStartTimes.length,
       'periodStarts': config.periodStartTimes,
-      'appearance': _style(),
+      'periodEnds': [
+        for (final (index, _) in config.periodStartTimes.indexed)
+          formatClock(
+            config.startMinute(index + 1) + config.periodDurationMinutes,
+          ),
+      ],
+      'appearance': appearance,
       'lessons': [
         for (final rule in timetable.rules)
           {

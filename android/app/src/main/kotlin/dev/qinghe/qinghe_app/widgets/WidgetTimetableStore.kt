@@ -26,6 +26,12 @@ internal data class WidgetWeek(
     val periodStarts: List<String>,
     val lessons: List<WidgetLesson>,
     val style: WidgetWeekStyle,
+    val periodEnds: List<String> = emptyList(),
+)
+
+internal data class WidgetDay(
+    val week: WidgetWeek?,
+    val style: WidgetWeekStyle,
 )
 
 internal object WidgetTimetableStore {
@@ -35,8 +41,15 @@ internal object WidgetTimetableStore {
     private fun file(context: Context) =
         AtomicFile(File(context.noBackupFilesDir, "timetable-widget.json"))
 
-    private fun readSnapshot(context: Context) =
-        JSONObject(file(context).readFully().toString(Charsets.UTF_8))
+    private fun <T> readSnapshot(context: Context, decode: (JSONObject) -> T): T? = try {
+        decode(JSONObject(file(context).readFully().toString(Charsets.UTF_8)))
+    } catch (_: IOException) {
+        null
+    } catch (_: JSONException) {
+        null
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
     @Synchronized
     fun replace(context: Context, snapshot: String) {
@@ -57,24 +70,28 @@ internal object WidgetTimetableStore {
     }
 
     @Synchronized
-    fun readStyle(context: Context): WidgetWeekStyle = try {
-        WidgetWeekStyle(readSnapshot(context).optJSONObject("appearance"))
-    } catch (_: IOException) {
-        WidgetWeekStyle()
-    } catch (_: JSONException) {
-        WidgetWeekStyle()
+    fun readStyle(context: Context): WidgetWeekStyle =
+        readSnapshot(context) { WidgetWeekStyle(it.optJSONObject("appearance")) } ?: WidgetWeekStyle()
+
+    @Synchronized
+    fun readDay(context: Context, date: LocalDate): WidgetDay? = readSnapshot(context) { snapshot ->
+        val style = WidgetWeekStyle(snapshot.optJSONObject("appearance"))
+        WidgetDay(readWeek(snapshot, mondayOf(date), style), style)
     }
 
     @Synchronized
-    fun readWeek(context: Context, weekStart: LocalDate): WidgetWeek? = try {
-        val snapshot = readSnapshot(context)
+    fun readWeek(context: Context, weekStart: LocalDate): WidgetWeek? = readSnapshot(context) { snapshot ->
+        readWeek(snapshot, weekStart, WidgetWeekStyle(snapshot.optJSONObject("appearance")))
+    }
+
+    private fun readWeek(snapshot: JSONObject, weekStart: LocalDate, style: WidgetWeekStyle): WidgetWeek? {
+        if (!snapshot.has("firstDay")) return null
         val firstDay = LocalDate.parse(snapshot.getString("firstDay"))
         val elapsed = ChronoUnit.DAYS.between(firstDay, weekStart)
         val periodCount = snapshot.getInt("periodCount")
         val starts = snapshot.optJSONArray("periodStarts")
         val periodStarts = List(periodCount) { starts?.optString(it).orEmpty() }
-        val style = WidgetWeekStyle(snapshot.optJSONObject("appearance"))
-        if (elapsed < 0 || elapsed >= snapshot.getInt("weekCount") * 7L) {
+        return if (elapsed < 0 || elapsed >= snapshot.getInt("weekCount") * 7L) {
             WidgetWeek(null, periodStarts, emptyList(), style)
         } else {
             val week = (elapsed / 7).toInt() + 1
@@ -96,13 +113,9 @@ internal object WidgetTimetableStore {
                     )
                 }
             }.sortedBy(WidgetLesson::startPeriod)
-            WidgetWeek(week, periodStarts, lessons, style)
+            val ends = snapshot.optJSONArray("periodEnds")
+            val periodEnds = List(periodCount) { ends?.optString(it).orEmpty() }
+            WidgetWeek(week, periodStarts, lessons, style, periodEnds)
         }
-    } catch (_: IOException) {
-        null
-    } catch (_: JSONException) {
-        null
-    } catch (_: DateTimeParseException) {
-        null
     }
 }

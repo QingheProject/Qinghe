@@ -40,11 +40,16 @@ class ShellController extends GetxController {
       return;
     }
     if (isClosed) return;
-    if (section != 'schedule') return;
+    final index = switch (section) {
+      'today' => 0,
+      'schedule' => 1,
+      _ => null,
+    };
+    if (index == null) return;
     Get.until(
       (route) => route.settings.name == AppRoutes.shell || route.isFirst,
     );
-    await selectSection(1, animate: false);
+    await selectSection(index, animate: false);
   }
 
   /// 切换目标时中断当前横移动画，以最近一次选择为准。

@@ -57,7 +57,7 @@ import java.time.LocalDate
 private val selectedMonday = longPreferencesKey("selected_monday")
 private val weekStep = ActionParameters.Key<Int>("week_step")
 
-private fun mondayOf(date: LocalDate): LocalDate =
+internal fun mondayOf(date: LocalDate): LocalDate =
     date.minusDays((date.dayOfWeek.value - 1).toLong())
 
 class WeeklyTimetableWidgetReceiver : GlanceAppWidgetReceiver() {

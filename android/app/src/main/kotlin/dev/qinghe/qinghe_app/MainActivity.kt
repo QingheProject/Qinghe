@@ -168,7 +168,7 @@ class MainActivity : FlutterActivity() {
     private fun handleOpenIntent(intent: Intent?) {
         val route = intent?.getStringExtra(EXTRA_OPEN) ?: return
         intent.removeExtra(EXTRA_OPEN)
-        if (route != "schedule") return
+        if (route != "schedule" && route != "today") return
         pendingOpenRoute = route
         navigationChannel?.invokeMethod("openRequested", null)
     }

@@ -29,6 +29,7 @@ object TimetableWidgetBridge {
                     try {
                         WidgetTimetableStore.replace(context, snapshot)
                         WeeklyTimetableWidget().updateAll(context)
+                        TodayLessonsWidget().updateAll(context)
                         result.success(null)
                     } catch (_: IOException) {
                         result.error("widget_storage_failed", null, null)
