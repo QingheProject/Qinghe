@@ -16,8 +16,11 @@ import 'package:qinghe_app/features/schedule/widgets/schedule_period_label.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 以本周周一为第一教学周，保证考试落在当前显示的这一周里。
-final _monday = DateTime.now().subtract(
-  Duration(days: DateTime.now().weekday - DateTime.monday),
+final _now = DateTime.now();
+final _monday = DateTime(
+  _now.year,
+  _now.month,
+  _now.day - (_now.weekday - DateTime.monday),
 );
 
 SemesterConfig _config() => SemesterConfig(

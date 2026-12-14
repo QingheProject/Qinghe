@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
-import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
