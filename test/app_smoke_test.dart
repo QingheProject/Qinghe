@@ -291,7 +291,7 @@ void main() {
     expect(shell.currentIndex.value, 1);
   });
 
-  testWidgets('旧版底栏设置不生效，连续点击以最后一次选择为准', (tester) async {
+  testWidgets('兼容旧版贴底样式，连续点击以最后一次选择为准', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
       'bottom_bar_style': 'fixed',
@@ -303,9 +303,10 @@ void main() {
     final bar = find.byType(AppTabBar);
     final scaffold = find.ancestor(of: bar, matching: find.byType(Scaffold));
     expect(tester.widget<Scaffold>(scaffold.first).extendBody, isTrue);
+    expect(tester.widget<AppTabBar>(bar).style, BottomBarStyle.fixed);
     expect(
       find.descendant(of: bar, matching: find.byType(BackdropFilter)),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.descendant(of: bar, matching: find.text('首页')), findsOneWidget);
     expect(
@@ -623,7 +624,7 @@ void main() {
       220,
       scrollable: _scrollableIn('profile-scroll'),
     );
-    expect(find.text('深浅模式'), findsOneWidget);
+    expect(find.text('深浅模式与底栏'), findsOneWidget);
     await tester.tap(appearanceEntry);
     await tester.pumpAndSettle();
 
@@ -654,8 +655,57 @@ void main() {
     expect(appliedColors.canvas, AppColors.dark.canvas);
     expect(find.text('主题配色'), findsNothing);
     expect(find.text('暮紫'), findsNothing);
-    expect(find.text('贴底'), findsNothing);
+    expect(find.text('底栏样式'), findsOneWidget);
     expect(find.text('仅文字'), findsNothing);
+  });
+
+  testWidgets('底栏样式和动画实时切换并保存，贴底模式保留系统安全区', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(390, 820)
+      ..padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    final tabBar = find.byType(AppTabBar);
+    expect(tester.widget<AppTabBar>(tabBar).style, BottomBarStyle.floating);
+    expect(tester.widget<AppTabBar>(tabBar).motion, BottomBarMotion.elastic);
+
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+    final appearance = find.text('外观');
+    await tester.ensureVisible(appearance);
+    await tester.tap(appearance);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('贴底'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('标准滑动'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<AppTabBar>(tabBar).style, BottomBarStyle.fixed);
+    expect(tester.widget<AppTabBar>(tabBar).motion, BottomBarMotion.standard);
+    final surface = tester.getRect(
+      find.byKey(const ValueKey('bottom-bar-fixed-surface')),
+    );
+    expect(surface.left, 0);
+    expect(surface.right, 390);
+    expect(surface.bottom, 820);
+    final schedule = find.byKey(const ValueKey('nav-schedule'));
+    expect(tester.getBottomLeft(schedule).dy, lessThanOrEqualTo(820 - 24));
+
+    final restored = AppearanceController();
+    await restored.load();
+    expect(restored.bottomBarStyle.value, BottomBarStyle.fixed);
+    expect(restored.bottomBarMotion.value, BottomBarMotion.standard);
+
+    tester.view.physicalSize = const Size(1024, 820);
+    await tester.pumpAndSettle();
+    expect(tabBar, findsNothing);
+    expect(find.byType(AppSideRail), findsOneWidget);
   });
 
   testWidgets('窄屏大字号下日期保持方形，主题选项可以重新排布', (tester) async {

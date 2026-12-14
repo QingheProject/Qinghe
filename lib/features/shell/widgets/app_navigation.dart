@@ -2,6 +2,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
@@ -40,11 +41,13 @@ const _destinations = <_Destination>[
 const _barRadius = 34.0;
 const _itemRadius = 26.0;
 
-/// 窄屏底部悬浮导航：毛玻璃浮条，选中块以橡胶粘性的方式滑向目标。
+/// 窄屏底部导航，悬浮和贴底样式共用选中块与入口。
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
     required this.selectedIndex,
     required this.onSelected,
+    this.style = BottomBarStyle.floating,
+    this.motion = BottomBarMotion.elastic,
     super.key,
   });
 
@@ -55,19 +58,24 @@ class AppTabBar extends StatelessWidget {
   ///
   /// 外壳用了 `extendBody`，页面内容会延伸到导航栏后面，
   /// 需要避开底栏的悬浮元素用这个值。
-  static double occupiedHeight(BuildContext context) {
+  static double occupiedHeight(
+    BuildContext context, {
+    BottomBarStyle style = BottomBarStyle.floating,
+  }) {
     final inset = MediaQuery.paddingOf(context).bottom;
-    return barHeight + math.max(inset, 12) + 4;
+    return barHeight +
+        (style == BottomBarStyle.floating ? math.max(inset, 12) + 4 : inset);
   }
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final BottomBarStyle style;
+  final BottomBarMotion motion;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final count = _destinations.length;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     final bar = SizedBox(
       height: barHeight,
@@ -80,6 +88,7 @@ class AppTabBar extends StatelessWidget {
                 index: selectedIndex,
                 count: count,
                 axis: Axis.horizontal,
+                elastic: motion == BottomBarMotion.elastic,
                 slotInset: 0.045,
                 crossInset: 1.5,
                 selectionKey: const ValueKey('bottom-bar-selection'),
@@ -107,8 +116,33 @@ class AppTabBar extends StatelessWidget {
       ),
     );
 
+    if (style == BottomBarStyle.fixed) {
+      return DecoratedBox(
+        key: const ValueKey('bottom-bar-fixed-surface'),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: bar,
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, math.max(bottomInset, 12) + 4),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        occupiedHeight(context) - barHeight,
+      ),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -231,8 +265,7 @@ class AppSideRail extends StatelessWidget {
   }
 }
 
-/// 橡胶分段指示器：朝移动方向的前缘先出发，后缘粘性延迟跟随并轻微回弹，
-/// 拉伸过程中沿交叉轴压扁，模拟橡胶被拽动再回弹的手感。
+/// 弹性模式分开移动选中块的两条边，标准模式让两条边同步滑动。
 class _RubberPill extends StatefulWidget {
   const _RubberPill({
     required this.index,
@@ -240,6 +273,7 @@ class _RubberPill extends StatefulWidget {
     required this.axis,
     required this.slotInset,
     required this.decoration,
+    this.elastic = true,
     this.crossInset = 0,
     this.selectionKey,
   });
@@ -254,6 +288,7 @@ class _RubberPill extends StatefulWidget {
   /// 交叉轴上每侧的内缩，逻辑像素。
   final double crossInset;
   final Decoration decoration;
+  final bool elastic;
   final Key? selectionKey;
 
   @override
@@ -271,9 +306,12 @@ class _RubberPillState extends State<_RubberPill>
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 480),
+    duration: _duration,
     value: 1,
   );
+
+  Duration get _duration =>
+      widget.elastic ? const Duration(milliseconds: 480) : AppMotion.medium;
 
   late RangeValues _target;
   late RangeValues _from;
@@ -297,6 +335,12 @@ class _RubberPillState extends State<_RubberPill>
   void didUpdateWidget(_RubberPill oldWidget) {
     super.didUpdateWidget(oldWidget);
     final target = _slotEdges(widget);
+    if (widget.elastic != oldWidget.elastic) {
+      _from = _target = target;
+      _controller.duration = _duration;
+      _controller.value = 1;
+      return;
+    }
     if (target == _target) return;
 
     // 改点或反向时，从当前两条边的位置接续，保留尚未收回的形变。
@@ -315,8 +359,10 @@ class _RubberPillState extends State<_RubberPill>
 
   RangeValues get _currentEdges {
     final progress = _controller.value;
-    final lead = _leadCurve.transform(progress);
-    final trail = _trailCurve.transform(progress);
+    final lead = widget.elastic
+        ? _leadCurve.transform(progress)
+        : AppMotion.emphasized.transform(progress);
+    final trail = widget.elastic ? _trailCurve.transform(progress) : lead;
     final limit = widget.count.toDouble();
     final start = lerpDouble(
       _from.start,

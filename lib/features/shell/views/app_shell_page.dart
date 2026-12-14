@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/features/home/views/home_page.dart';
@@ -15,6 +16,7 @@ class AppShellPage extends GetView<ShellController> {
 
   @override
   Widget build(BuildContext context) {
+    final appearance = Get.find<AppearanceController>();
     return LayoutBuilder(
       builder: (context, constraints) {
         final useSideNavigation = constraints.maxWidth >= 900;
@@ -54,6 +56,8 @@ class AppShellPage extends GetView<ShellController> {
             bottomNavigationBar: useSideNavigation
                 ? null
                 : AppTabBar(
+                    style: appearance.bottomBarStyle.value,
+                    motion: appearance.bottomBarMotion.value,
                     selectedIndex: index,
                     onSelected: (value) => controller.selectSection(
                       value,

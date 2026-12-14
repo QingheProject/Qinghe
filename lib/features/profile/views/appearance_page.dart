@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
@@ -45,6 +46,42 @@ class AppearancePage extends GetView<AppearanceController> {
                       value: AppearanceThemeMode.dark,
                       label: '深色',
                       preview: _ThemePreview.dark(controller.accentTone.value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.xl),
+                _ChoiceSection<BottomBarStyle>(
+                  title: '底栏样式',
+                  selected: controller.bottomBarStyle.value,
+                  onChanged: controller.setBottomBarStyle,
+                  options: const [
+                    _AppearanceOption(
+                      value: BottomBarStyle.floating,
+                      label: '悬浮',
+                      preview: _BarShapePreview(floating: true),
+                    ),
+                    _AppearanceOption(
+                      value: BottomBarStyle.fixed,
+                      label: '贴底',
+                      preview: _BarShapePreview(floating: false),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.xl),
+                _ChoiceSection<BottomBarMotion>(
+                  title: '底栏切换动画',
+                  selected: controller.bottomBarMotion.value,
+                  onChanged: controller.setBottomBarMotion,
+                  options: const [
+                    _AppearanceOption(
+                      value: BottomBarMotion.elastic,
+                      label: '弹性滑动',
+                      preview: _BarMotionPreview(elastic: true),
+                    ),
+                    _AppearanceOption(
+                      value: BottomBarMotion.standard,
+                      label: '标准滑动',
+                      preview: _BarMotionPreview(elastic: false),
                     ),
                   ],
                 ),
@@ -249,6 +286,82 @@ class _ThemeSwatch extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BarShapePreview extends StatelessWidget {
+  const _BarShapePreview({required this.floating});
+
+  final bool floating;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        width: 78,
+        height: 48,
+        color: colors.canvas,
+        alignment: Alignment.bottomCenter,
+        padding: floating
+            ? const EdgeInsets.fromLTRB(8, 0, 8, 5)
+            : EdgeInsets.zero,
+        child: Container(
+          height: 16,
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: floating ? BorderRadius.circular(8) : null,
+            border: floating
+                ? Border.all(color: colors.line)
+                : Border(top: BorderSide(color: colors.line)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (var index = 0; index < 3; index++)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: index == 1 ? colors.accent : colors.inkFaint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox.square(dimension: 4),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarMotionPreview extends StatelessWidget {
+  const _BarMotionPreview({required this.elastic});
+
+  final bool elastic;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: 78,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.canvas,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Container(
+        width: elastic ? 46 : 27,
+        height: elastic ? 15 : 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colors.accentSoft,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Icon(AppIcons.arrowForward, size: 12, color: colors.accent),
       ),
     );
   }

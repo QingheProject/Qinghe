@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppearanceThemeMode { system, light, dark }
 
+enum BottomBarStyle { floating, fixed }
+
+enum BottomBarMotion { elastic, standard }
+
 enum ScheduleTextLayout { top, center, bottom, spaced }
 
 enum ScheduleTimeAlignment { top, center, bottom }
@@ -14,6 +18,8 @@ enum ScheduleRailTextLayout { periodFirst, timeFirst, sideBySide }
 class AppearanceController extends GetxService {
   static const _themeKey = 'appearance_theme';
   static const _accentToneKey = 'appearance_accent_tone';
+  static const _bottomBarKey = 'bottom_bar_style';
+  static const _bottomBarMotionKey = 'bottom_bar_motion';
   static const _courseColorSchemeKey = 'course_color_scheme';
   static const _scheduleRowHeightKey = 'schedule_row_height';
   static const _scheduleCardWidthKey = 'schedule_card_width';
@@ -53,6 +59,8 @@ class AppearanceController extends GetxService {
 
   final themeMode = AppearanceThemeMode.system.obs;
   final accentTone = AppAccentTone.qinghe.obs;
+  final bottomBarStyle = BottomBarStyle.floating.obs;
+  final bottomBarMotion = BottomBarMotion.elastic.obs;
   final courseColorScheme = CourseColorScheme.qinghe.obs;
   final scheduleRowHeight = 52.0.obs;
   final scheduleCardWidth = 1.0.obs;
@@ -87,6 +95,16 @@ class AppearanceController extends GetxService {
       AppAccentTone.values,
       preferences.getString(_accentToneKey),
       AppAccentTone.qinghe,
+    );
+    bottomBarStyle.value = _readEnum(
+      BottomBarStyle.values,
+      preferences.getString(_bottomBarKey),
+      BottomBarStyle.floating,
+    );
+    bottomBarMotion.value = _readEnum(
+      BottomBarMotion.values,
+      preferences.getString(_bottomBarMotionKey),
+      BottomBarMotion.elastic,
     );
     courseColorScheme.value = _readEnum(
       CourseColorScheme.values,
@@ -198,6 +216,18 @@ class AppearanceController extends GetxService {
     themeMode.value = value;
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_themeKey, value.name);
+  }
+
+  Future<void> setBottomBarStyle(BottomBarStyle value) async {
+    bottomBarStyle.value = value;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_bottomBarKey, value.name);
+  }
+
+  Future<void> setBottomBarMotion(BottomBarMotion value) async {
+    bottomBarMotion.value = value;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_bottomBarMotionKey, value.name);
   }
 
   Future<void> setCourseColorScheme(CourseColorScheme value) async {

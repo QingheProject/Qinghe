@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
@@ -53,13 +54,18 @@ void main() {
     expect(color, backdrop);
   });
 
-  Future<void> pumpBar(WidgetTester tester, int selectedIndex) {
+  Future<void> pumpBar(
+    WidgetTester tester,
+    int selectedIndex, {
+    BottomBarMotion motion = BottomBarMotion.elastic,
+  }) {
     return tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
           bottomNavigationBar: AppTabBar(
             selectedIndex: selectedIndex,
+            motion: motion,
             onSelected: (_) {},
           ),
         ),
@@ -81,6 +87,25 @@ void main() {
 
     await pumpBar(tester, 0);
     expect(tester.getRect(pill), stretched);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(pill), initial);
+  });
+
+  testWidgets('标准滑动等宽平移并支持中途反向', (tester) async {
+    const motion = BottomBarMotion.standard;
+    await pumpBar(tester, 0, motion: motion);
+    final pill = find.byKey(const ValueKey('bottom-bar-selection'));
+    final initial = tester.getRect(pill);
+
+    await pumpBar(tester, 2, motion: motion);
+    await tester.pump(const Duration(milliseconds: 70));
+    final moving = tester.getRect(pill);
+    expect(moving.left, greaterThan(initial.left));
+    expect(moving.width, closeTo(initial.width, 0.01));
+    expect(moving.height, closeTo(initial.height, 0.01));
+
+    await pumpBar(tester, 0, motion: motion);
+    expect(tester.getRect(pill), moving);
     await tester.pumpAndSettle();
     expect(tester.getRect(pill), initial);
   });
