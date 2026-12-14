@@ -62,6 +62,7 @@ void main() {
           .first,
     );
     expect(card, findsOneWidget);
+    expect(find.byKey(const ValueKey('reminder-preview-live')), findsNothing);
     expect(
       find.descendant(of: card, matching: find.text('上课中的实时通知')),
       findsOneWidget,

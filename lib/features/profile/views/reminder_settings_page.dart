@@ -73,24 +73,6 @@ class ReminderSettingsPage extends StatelessWidget {
                 const SizedBox(height: AppSpace.md),
                 const _LiveStatusCard(),
                 const SizedBox(height: AppSpace.md),
-                AppListGroup(
-                  children: [
-                    AppListRow(
-                      key: const ValueKey('reminder-preview-live'),
-                      icon: AppIcons.lightning,
-                      title: '预览上课中通知',
-                      subtitle: '发一条示例实时通知，20 秒后自动收回',
-                      onTap: () async {
-                        if (!Get.isRegistered<CourseNotifications>()) return;
-                        await Get.find<CourseNotifications>().previewLive();
-                        if (context.mounted) {
-                          showAppToast(context, '已发送，可下拉通知栏查看');
-                        }
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.md),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(

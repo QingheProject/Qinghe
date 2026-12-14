@@ -49,10 +49,9 @@ HyperOS 的超级岛只读取 `miui.focus.*` 通知扩展，标准进度通知�
 `content://miui.statusbar.notification.public` 的 `hasFocusPermission` 查询，
 不是小米设备或未授权时按「未授权」展示，并说明需要向小米申请。
 
-调试：
+在有课程正在上课时打开应用，可用以下命令查看实时通知日志：
 
 ```powershell
-adb shell am start -n dev.qinghe.qinghe_app/.MainActivity --es qinghe_preview_live 1
 adb logcat -s QingheLive
 ```
 

@@ -47,7 +47,6 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var navigationChannel: MethodChannel? = null
     private var pendingOpenRoute: String? = null
-    private var lastPreviewAt = 0L
 
     private var focusBitmapCache: Bitmap? = null
     private var focusPicBase64: String? = null
@@ -146,27 +145,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handlePreviewIntent(intent)
         handleOpenIntent(intent)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        handlePreviewIntent(intent)
-    }
-
-    /**
-     * 调试入口：`adb shell am start ... --es qinghe_preview_live 1`
-     * 在不点屏幕的情况下验证实时通知 / 焦点通知的效果；用后即清除，避免重复弹出。
-     */
-    private fun handlePreviewIntent(intent: Intent?) {
-        if (intent?.getStringExtra(EXTRA_PREVIEW) != "1") return
-        intent.removeExtra(EXTRA_PREVIEW)
-        // onNewIntent 与 onResume 可能先后拿到同一个 intent，两秒内只弹一次。
-        val now = System.currentTimeMillis()
-        if (now - lastPreviewAt < 2000) return
-        lastPreviewAt = now
-        showLive("示例课程", "还剩 30 分钟", "剩 30 分钟", "第 3–4 节 · 东 1208", 15, 45, null)
     }
 
     /** 保留通知或桌面小组件的目标，等 Flutter 主页面就绪后领取。 */
@@ -420,6 +399,5 @@ class MainActivity : FlutterActivity() {
         const val FOCUS_BUSINESS_ID = "qinghe_class_live"
         const val PIC_TICKER = "miui.focus.pic_ticker"
         const val FOCUS_PARAM_LIMIT = 3072
-        const val EXTRA_PREVIEW = "qinghe_preview_live"
     }
 }

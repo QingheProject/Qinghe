@@ -231,28 +231,6 @@ class CourseNotifications extends GetxService {
     }
   }
 
-  /// 预览「上课中」的通知：发一条示例后自动撤回，方便用户在真机上看效果。
-  Future<void> previewLive({
-    Duration hold = const Duration(seconds: 20),
-  }) async {
-    if (!supported || !Platform.isAndroid) return;
-    try {
-      await _liveChannel.invokeMethod<void>('show', {
-        'title': '示例课程 · 预览',
-        'text': '还剩 30 分钟',
-        'shortText': '剩 30 分钟',
-        'detail': '第 3–4 节 · 示例教室 A101',
-        'progress': 15,
-        'max': 45,
-      });
-    } on PlatformException {
-      return;
-    } on MissingPluginException {
-      return;
-    }
-    Timer(hold, () => unawaited(stopLive()));
-  }
-
   Future<void> stopLive() async {
     if (!supported || !Platform.isAndroid || _liveSignature == null) return;
     _liveSignature = null;
