@@ -8,7 +8,6 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
-import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
 class AppearancePage extends GetView<AppearanceController> {
@@ -25,8 +24,19 @@ class AppearancePage extends GetView<AppearanceController> {
             child: ListView(
               padding: AppPageContent.padding,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: AppSpace.lg),
+                  child: Text(
+                    '调整应用的明暗模式、底栏样式与切换动画，修改后立即生效。',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.colors.inkMuted,
+                    ),
+                  ),
+                ),
                 _ChoiceSection<AppearanceThemeMode>(
                   title: '主题',
+                  subtitle: '跟随系统，或固定使用浅色 / 深色',
+                  icon: AppIcons.palette,
                   selected: controller.themeMode.value,
                   onChanged: controller.setThemeMode,
                   options: [
@@ -52,6 +62,8 @@ class AppearancePage extends GetView<AppearanceController> {
                 const SizedBox(height: AppSpace.xl),
                 _ChoiceSection<BottomBarStyle>(
                   title: '底栏样式',
+                  subtitle: '底栏悬浮在内容上方，或贴住屏幕底部',
+                  icon: AppIcons.rows,
                   selected: controller.bottomBarStyle.value,
                   onChanged: controller.setBottomBarStyle,
                   options: const [
@@ -70,6 +82,8 @@ class AppearancePage extends GetView<AppearanceController> {
                 const SizedBox(height: AppSpace.xl),
                 _ChoiceSection<BottomBarMotion>(
                   title: '底栏切换动画',
+                  subtitle: '切换页面时选中块的移动方式',
+                  icon: AppIcons.swap,
                   selected: controller.bottomBarMotion.value,
                   onChanged: controller.setBottomBarMotion,
                   options: const [
@@ -109,18 +123,24 @@ class _AppearanceOption<T> {
 class _ChoiceSection<T> extends StatelessWidget {
   const _ChoiceSection({
     required this.title,
+    required this.subtitle,
+    required this.icon,
     required this.options,
     required this.selected,
     required this.onChanged,
   });
 
   final String title;
+  final String subtitle;
+  final IconData icon;
   final List<_AppearanceOption<T>> options;
   final T selected;
   final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
     final labelSize = Theme.of(context).textTheme.labelSmall!.fontSize!;
     final longestLabel = options
         .map((option) => option.label.length)
@@ -132,7 +152,43 @@ class _ChoiceSection<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppSectionHeader(title: title),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(icon, size: 16, color: colors.accent),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: text.bodySmall?.copyWith(color: colors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.md),
         LayoutBuilder(
           builder: (context, constraints) {
             const gap = AppSpace.sm;
@@ -183,31 +239,62 @@ class _OptionCard extends StatelessWidget {
     return Pressable(
       onTap: selected ? null : onTap,
       selected: selected,
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      color: selected
+          ? Color.alphaBlend(
+              colors.accent.withValues(alpha: 0.07),
+              colors.surface,
+            )
+          : colors.surface,
+      pressedColor: context.buttonSurface,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: AnimatedContainer(
         duration: AppMotion.of(context, AppMotion.medium),
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 9),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
         foregroundDecoration: BoxDecoration(
           border: Border.all(
             color: selected ? colors.accent : colors.line,
             width: selected ? 2 : 1,
           ),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Column(
           children: [
             SizedBox(
-              height: 54,
-              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+              height: 58,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  FittedBox(fit: BoxFit.scaleDown, child: child),
+                  if (selected)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          AppIcons.check,
+                          size: 12,
+                          color: colors.onAccent,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: selected ? colors.accent : colors.inkMuted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ],
