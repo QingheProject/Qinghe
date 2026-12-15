@@ -33,6 +33,8 @@ class AppShellPage extends GetView<ShellController> {
           return Scaffold(
             backgroundColor: context.colors.canvas,
             extendBody: !useSideNavigation,
+            // 键盘只影响当前输入页，不让整页 PageView 与底栏随键盘每帧重排。
+            resizeToAvoidBottomInset: false,
             body: Row(
               children: [
                 // 保持子组件位置固定，切换宽窄布局时页面状态不会重建。

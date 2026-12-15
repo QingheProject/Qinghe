@@ -57,7 +57,7 @@ class AppPageFooter extends StatelessWidget {
   }
 }
 
-class AppFormPage extends StatelessWidget {
+class AppFormPage extends StatefulWidget {
   const AppFormPage({
     required this.title,
     required this.children,
@@ -74,32 +74,70 @@ class AppFormPage extends StatelessWidget {
   final Key? scrollKey;
 
   @override
+  State<AppFormPage> createState() => _AppFormPageState();
+}
+
+class _AppFormPageState extends State<AppFormPage> with WidgetsBindingObserver {
+  bool _keyboardOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardOpen = _readKeyboardOpen();
+  }
+
+  bool _readKeyboardOpen() {
+    final view = View.maybeOf(context);
+    return (view?.viewInsets.bottom ?? 0) > 0;
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final open = _readKeyboardOpen();
+    if (open == _keyboardOpen) return;
+    setState(() => _keyboardOpen = open);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final keyboardOpen = _keyboardOpen;
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: AppBar(title: Text(widget.title), actions: widget.actions),
       body: SafeArea(
         child: AppPageContent(
           child: SingleChildScrollView(
-            key: scrollKey,
+            key: widget.scrollKey,
             padding: AppPageContent.padding,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ...children,
-                if (keyboardOpen && footer != null) ...[
+                ...widget.children,
+                if (keyboardOpen && widget.footer != null) ...[
                   const SizedBox(height: AppSpace.lg),
-                  footer!,
+                  widget.footer!,
                 ],
               ],
             ),
           ),
         ),
       ),
-      bottomNavigationBar: keyboardOpen || footer == null
+      bottomNavigationBar: keyboardOpen || widget.footer == null
           ? null
-          : AppPageFooter(child: footer!),
+          : AppPageFooter(child: widget.footer!),
     );
   }
 }

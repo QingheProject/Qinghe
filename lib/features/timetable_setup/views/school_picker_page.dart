@@ -532,38 +532,32 @@ class _OtherSchoolSheetState extends State<_OtherSchoolSheet> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final name = _controller.text.trim();
-    return AnimatedPadding(
-      duration: AppMotion.of(context, AppMotion.fast),
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: AppSheet(
-        title: '手动填写学校',
-        subtitle: '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
-        footer: AppButton(
-          label: '使用该学校',
-          expand: true,
-          onPressed: name.isEmpty
-              ? null
-              : () => Navigator.of(context).pop(name),
-        ),
-        children: [
-          TextField(
-            key: const ValueKey('school-other-field'),
-            controller: _controller,
-            autofocus: true,
-            maxLength: 80,
-            textInputAction: TextInputAction.done,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) {
-              if (name.isNotEmpty) Navigator.of(context).pop(name);
-            },
-            style: text.bodyMedium,
-            decoration: const InputDecoration(
-              hintText: '填写学校名称',
-              counterText: '',
-            ),
-          ),
-        ],
+    return AppSheet(
+      title: '手动填写学校',
+      subtitle: '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
+      footer: AppButton(
+        label: '使用该学校',
+        expand: true,
+        onPressed: name.isEmpty ? null : () => Navigator.of(context).pop(name),
       ),
+      children: [
+        TextField(
+          key: const ValueKey('school-other-field'),
+          controller: _controller,
+          autofocus: true,
+          maxLength: 80,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (name.isNotEmpty) Navigator.of(context).pop(name);
+          },
+          style: text.bodyMedium,
+          decoration: const InputDecoration(
+            hintText: '填写学校名称',
+            counterText: '',
+          ),
+        ),
+      ],
     );
   }
 }

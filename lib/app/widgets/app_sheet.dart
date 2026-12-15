@@ -10,12 +10,28 @@ Future<T?> showAppSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
-    builder: builder,
+    builder: (sheetContext) =>
+        AppKeyboardInsetPadding(child: builder(sheetContext)),
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: false,
     sheetAnimationStyle: AppMotion.style(context),
   );
+}
+
+/// 跟随软键盘升高底部留白；只让这一层重建，不影响抽屉内容。
+class AppKeyboardInsetPadding extends StatelessWidget {
+  const AppKeyboardInsetPadding({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: child,
+    );
+  }
 }
 
 /// 应用内所有底部抽屉的统一外壳。

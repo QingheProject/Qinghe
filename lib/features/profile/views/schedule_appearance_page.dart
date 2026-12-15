@@ -1,11 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_button.dart';
@@ -1188,7 +1187,6 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final text = Theme.of(context).textTheme;
     final saveButton = AppButton(
       key: const ValueKey('schedule-time-save'),
@@ -1196,82 +1194,74 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
       expand: true,
       onPressed: _save,
     );
-    return AnimatedPadding(
-      duration: AppMotion.of(context, AppMotion.fast),
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: AppSheet(
-        title: '自定义节次时间',
-        subtitle: '下课时间按每节课时长自动计算。',
-        maxHeightFactor: 0.9,
-        footer: keyboard == 0 ? saveButton : null,
-        children: [
-          Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(child: Text('每节课时长', style: text.bodyMedium)),
-                    Text(
-                      '${_duration.round()} 分钟',
-                      style: text.labelMedium?.copyWith(
-                        color: context.colors.accent,
-                      ),
-                    ),
-                  ],
-                ),
-                SliderTheme(
-                  data: _scheduleSliderTheme(context, _durationDivisions),
-                  child: Slider(
-                    key: const ValueKey('schedule-duration-slider'),
-                    value: _duration,
-                    min: 20,
-                    max: 120,
-                    divisions: _durationDivisions,
-                    semanticFormatterCallback: (value) =>
-                        '每节课时长，${value.round()} 分钟',
-                    onChanged: (value) => setState(() => _duration = value),
-                  ),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                for (final (index, controller) in _controllers.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.md),
-                    child: AppPeriodEditRow(
-                      period: index + 1,
-                      endTime: calculateScheduleEndTime(
-                        controller.text,
-                        _duration.round(),
-                      ),
-                      startField: TextFormField(
-                        key: ValueKey('schedule-time-$index'),
-                        controller: controller,
-                        style: text.bodyMedium,
-                        keyboardType: TextInputType.datetime,
-                        textInputAction: index == _controllers.length - 1
-                            ? TextInputAction.done
-                            : TextInputAction.next,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
-                          LengthLimitingTextInputFormatter(5),
-                        ],
-                        decoration: const InputDecoration(hintText: 'HH:mm'),
-                        validator: _validateTime,
-                        onChanged: (_) => setState(() {}),
-                      ),
+    return AppSheet(
+      title: '自定义节次时间',
+      subtitle: '下课时间按每节课时长自动计算。',
+      maxHeightFactor: 0.9,
+      footer: saveButton,
+      children: [
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(child: Text('每节课时长', style: text.bodyMedium)),
+                  Text(
+                    '${_duration.round()} 分钟',
+                    style: text.labelMedium?.copyWith(
+                      color: context.colors.accent,
                     ),
                   ),
-                if (keyboard > 0) ...[
-                  const SizedBox(height: AppSpace.md),
-                  saveButton,
                 ],
-              ],
-            ),
+              ),
+              SliderTheme(
+                data: _scheduleSliderTheme(context, _durationDivisions),
+                child: Slider(
+                  key: const ValueKey('schedule-duration-slider'),
+                  value: _duration,
+                  min: 20,
+                  max: 120,
+                  divisions: _durationDivisions,
+                  semanticFormatterCallback: (value) =>
+                      '每节课时长，${value.round()} 分钟',
+                  onChanged: (value) => setState(() => _duration = value),
+                ),
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              for (final (index, controller) in _controllers.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.md),
+                  child: AppPeriodEditRow(
+                    period: index + 1,
+                    endTime: calculateScheduleEndTime(
+                      controller.text,
+                      _duration.round(),
+                    ),
+                    startField: TextFormField(
+                      key: ValueKey('schedule-time-$index'),
+                      controller: controller,
+                      style: text.bodyMedium,
+                      keyboardType: TextInputType.datetime,
+                      textInputAction: index == _controllers.length - 1
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
+                        LengthLimitingTextInputFormatter(5),
+                      ],
+                      decoration: const InputDecoration(hintText: 'HH:mm'),
+                      validator: _validateTime,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
