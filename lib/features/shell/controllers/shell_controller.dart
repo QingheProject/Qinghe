@@ -43,6 +43,7 @@ class ShellController extends GetxController {
     final index = switch (section) {
       'today' => 0,
       'schedule' => 1,
+      'todo' => 2,
       _ => null,
     };
     if (index == null) return;

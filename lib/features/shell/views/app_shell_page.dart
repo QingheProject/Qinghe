@@ -8,11 +8,17 @@ import 'package:qinghe_app/features/profile/views/profile_page.dart';
 import 'package:qinghe_app/features/schedule/views/schedule_page.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
+import 'package:qinghe_app/features/todo/views/todo_page.dart';
 
 class AppShellPage extends GetView<ShellController> {
   const AppShellPage({super.key});
 
-  static const _pages = <Widget>[HomePage(), SchedulePage(), ProfilePage()];
+  static const _pages = <Widget>[
+    HomePage(),
+    SchedulePage(),
+    TodoPage(embedded: true),
+    ProfilePage(),
+  ];
 
   @override
   Widget build(BuildContext context) {

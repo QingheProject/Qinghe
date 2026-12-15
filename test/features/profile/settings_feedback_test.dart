@@ -108,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
     await tester.pump();
-    expect(Get.find<ShellController>().pageController.page, 2);
+    expect(Get.find<ShellController>().pageController.page, 3);
     await tester.pumpAndSettle();
   });
 

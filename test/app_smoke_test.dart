@@ -204,9 +204,14 @@ void main() {
       AppColors.light.accentSoft,
     );
 
-    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
     expect(shell.currentIndex.value, 2);
+    expect(find.byKey(const ValueKey('todo-scroll')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+    expect(shell.currentIndex.value, 3);
     await tester.tap(find.text('导入数据'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
@@ -325,7 +330,7 @@ void main() {
     expect(find.descendant(of: bar, matching: find.text('首页')), findsOneWidget);
     expect(
       find.descendant(of: bar, matching: find.byType(Icon)),
-      findsNWidgets(3),
+      findsNWidgets(4),
     );
 
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
@@ -417,7 +422,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-profile')));
     await tester.pumpAndSettle();
-    expect(shell.currentIndex.value, 2);
+    expect(shell.currentIndex.value, 3);
     Get.to<void>(() => const AppearancePage());
     await tester.pumpAndSettle();
     expect(find.byType(AppearancePage), findsOneWidget);

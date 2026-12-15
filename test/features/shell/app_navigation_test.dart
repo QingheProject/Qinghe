@@ -158,11 +158,12 @@ void main() {
     );
   }
 
-  testWidgets('侧栏按顺序展示三个入口并标记选中项', (tester) async {
+  testWidgets('侧栏按顺序展示四个入口并标记选中项', (tester) async {
     await pumpRail(tester, selectedIndex: 1, onSelected: (_) {});
 
     expect(find.byKey(const ValueKey('nav-home')), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-schedule')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-todo')), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-profile')), findsOneWidget);
 
     // 选中项使用实心图标，未选中项保持线性图标。
@@ -186,7 +187,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-home')));
     await tester.pumpAndSettle();
 
-    expect(taps, [2]);
+    expect(taps, [3]);
   });
 
   testWidgets('侧栏面板是圆角矩形，不是胶囊', (tester) async {
@@ -248,7 +249,7 @@ void main() {
 
     // 后缘粘性延迟：中途仍落后于目标槽位。
     expect(stretched.top, greaterThan(rest.top));
-    expect(stretched.bottom, lessThan(rest.top + 64 * 3));
+    expect(stretched.bottom, lessThan(rest.top + 64 * 4));
     // 拉伸时沿交叉轴压扁。
     expect(stretched.width, lessThan(rest.width));
 

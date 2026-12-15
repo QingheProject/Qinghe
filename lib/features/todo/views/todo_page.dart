@@ -27,7 +27,10 @@ String _dayLabel(DateTime day, DateTime today) {
 
 /// 待办页：添加、完成、删除待办；数据同步到周 / 日课表。
 class TodoPage extends StatelessWidget {
-  const TodoPage({super.key});
+  const TodoPage({this.embedded = false, super.key});
+
+  /// 作为底栏页面时使用页面内标题，不再套一层 AppBar。
+  final bool embedded;
 
   Future<void> _addTodo(BuildContext context, LocalTodoRepository repo) async {
     final draft = await showAppSheet<_TodoDraft>(
@@ -42,6 +45,36 @@ class TodoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = Get.find<LocalTodoRepository>();
+    if (embedded) {
+      return SafeArea(
+        bottom: false,
+        child: AppPageContent(
+          child: ListView(
+            key: const ValueKey('todo-scroll'),
+            padding: AppPageContent.padding.copyWith(
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppSpace.xl +
+                  AppSpace.xs,
+            ),
+            children: [
+              AppPageHeader(
+                title: '待办',
+                trailing: AppButton(
+                  key: const ValueKey('todo-add-button'),
+                  label: '添加',
+                  icon: AppIcons.add,
+                  dense: true,
+                  onPressed: () => _addTodo(context, repo),
+                ),
+              ),
+              const SizedBox(height: AppSpace.xl),
+              _buildBody(context, repo),
+            ],
+          ),
+        ),
+      );
+    }
     return AppFormPage(
       title: '待办',
       scrollKey: const ValueKey('todo-scroll'),
@@ -52,71 +85,71 @@ class TodoPage extends StatelessWidget {
         expand: true,
         onPressed: () => _addTodo(context, repo),
       ),
-      children: [
-        Obx(() {
-          final items = repo.items;
-          final today = _dayOnly(DateTime.now());
-          final groups = <DateTime, List<TodoItem>>{};
-          for (final item in items) {
-            groups.putIfAbsent(item.day, () => []).add(item);
-          }
-          final days = groups.keys.toList()..sort();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _TodoOverview(
-                all: items,
-                today: today,
-                onAdd: () => _addTodo(context, repo),
-              ),
-              const SizedBox(height: AppSpace.xl),
-              if (items.isEmpty)
-                AppEmptyState(
-                  icon: AppIcons.todo,
-                  title: '还没有待办',
-                  message: '把要做的事记进来，它会同步出现在对应日期的周课表和日课表里。',
-                )
-              else
-                for (final day in days) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 4,
-                      bottom: AppSpace.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _dayLabel(day, today),
-                            key: ValueKey(
-                              'todo-group-${day.year}${day.month}${day.day}',
-                            ),
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                        ),
-                        Text(
-                          '${groups[day]!.where((item) => !item.done).length} 项待完成',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: context.colors.inkFaint),
-                        ),
-                      ],
-                    ),
-                  ),
-                  for (final item in groups[day]!) ...[
-                    _TodoTile(
-                      item: item,
-                      onToggle: () => repo.toggle(item.id),
-                      onDelete: () => repo.remove(item.id),
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                  ],
-                  const SizedBox(height: AppSpace.sm),
-                ],
-            ],
-          );
-        }),
-      ],
+      children: [_buildBody(context, repo)],
     );
+  }
+
+  Widget _buildBody(BuildContext context, LocalTodoRepository repo) {
+    return Obx(() {
+      final items = repo.items;
+      final today = _dayOnly(DateTime.now());
+      final groups = <DateTime, List<TodoItem>>{};
+      for (final item in items) {
+        groups.putIfAbsent(item.day, () => []).add(item);
+      }
+      final days = groups.keys.toList()..sort();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _TodoOverview(
+            all: items,
+            today: today,
+            onAdd: () => _addTodo(context, repo),
+          ),
+          const SizedBox(height: AppSpace.xl),
+          if (items.isEmpty)
+            AppEmptyState(
+              icon: AppIcons.todo,
+              title: '还没有待办',
+              message: '把要做的事记进来，它会同步出现在对应日期的周课表和日课表里。',
+            )
+          else
+            for (final day in days) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _dayLabel(day, today),
+                        key: ValueKey(
+                          'todo-group-${day.year}${day.month}${day.day}',
+                        ),
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    Text(
+                      '${groups[day]!.where((item) => !item.done).length} 项待完成',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.colors.inkFaint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final item in groups[day]!) ...[
+                _TodoTile(
+                  item: item,
+                  onToggle: () => repo.toggle(item.id),
+                  onDelete: () => repo.remove(item.id),
+                ),
+                const SizedBox(height: AppSpace.sm),
+              ],
+              const SizedBox(height: AppSpace.sm),
+            ],
+        ],
+      );
+    });
   }
 }
 

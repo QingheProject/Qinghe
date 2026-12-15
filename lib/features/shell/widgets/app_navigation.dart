@@ -17,7 +17,7 @@ typedef _Destination = ({
   String key,
 });
 
-/// 导航顺序固定为首页、课表、我的，课表居中。
+/// 导航顺序固定为首页、课表、待办、我的。
 const _destinations = <_Destination>[
   (
     icon: AppIcons.home,
@@ -30,6 +30,12 @@ const _destinations = <_Destination>[
     activeIcon: AppIcons.calendarFill,
     label: '课表',
     key: 'nav-schedule',
+  ),
+  (
+    icon: AppIcons.todo,
+    activeIcon: AppIcons.todoFill,
+    label: '待办',
+    key: 'nav-todo',
   ),
   (
     icon: AppIcons.user,
