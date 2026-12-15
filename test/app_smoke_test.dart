@@ -106,6 +106,11 @@ void main() {
     await persistedProfile.load();
     expect(persistedProfile.nickname, '示例昵称');
 
+    await tester.drag(
+      find.byKey(const ValueKey('home-scroll')),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('课表今天请假啦，去做点喜欢的事吧。'), findsOneWidget);
     expect(find.text('今日课程'), findsNothing);
     expect(find.text('课程活跃'), findsNothing);

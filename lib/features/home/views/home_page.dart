@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/utils/formatters.dart';
 import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
@@ -84,38 +85,86 @@ class _HomePageState extends State<HomePage> {
                 runSpacing: AppSpace.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    '${now.month}月${now.day}日 · ${weekdayLabel(now.weekday)}',
-                    style: text.labelMedium,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.colors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(
+                        color: context.colors.line.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          AppIcons.calendar,
+                          size: 13,
+                          color: context.colors.accent,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${now.month}月${now.day}日 · '
+                            '${weekdayLabel(now.weekday)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (teachingWeek != null) AppTag(label: '第 $teachingWeek 周'),
                 ],
               ),
-              const SizedBox(height: AppSpace.xs),
+              const SizedBox(height: AppSpace.sm),
               AppPageHeader(title: _controller.greeting),
             ],
           ),
-          CourseActivityHeatmap(activity: courseActivity, today: now),
-          AppAcademicSummary(
-            grades: academic?.grades,
-            gpaMaximum: gpaMaximum,
-            onOpen: academic == null ? null : () => openAcademics(academic),
+          _HomeSection(
+            icon: AppIcons.table,
+            title: '课程节奏',
+            subtitle: '最近四周每天的课程密度',
+            child: CourseActivityHeatmap(activity: courseActivity, today: now),
           ),
-          TodayLessons(
-            lessons: lessons,
-            exams: _controller.exams,
-            minuteOfDay: minute,
-            focusLesson: _controller.focusLesson,
-            onOpen: openLesson,
-            onOpenExam: (exam) => showExamDialog(context, exam),
-            colorScheme:
-                appearance?.courseColorScheme.value ?? CourseColorScheme.qinghe,
-            saturation: appearance?.scheduleCourseSaturation.value ?? 1,
+          _HomeSection(
+            icon: AppIcons.school,
+            title: '学业概览',
+            subtitle: '按学分加权的估算绩点与已修学分',
+            child: AppAcademicSummary(
+              grades: academic?.grades,
+              gpaMaximum: gpaMaximum,
+              onOpen: academic == null ? null : () => openAcademics(academic),
+            ),
+          ),
+          _HomeSection(
+            icon: AppIcons.clock,
+            title: '今日安排',
+            subtitle: _todaySummary(lessons.length, _controller.exams.length),
+            child: TodayLessons(
+              lessons: lessons,
+              exams: _controller.exams,
+              minuteOfDay: minute,
+              focusLesson: _controller.focusLesson,
+              onOpen: openLesson,
+              onOpenExam: (exam) => showExamDialog(context, exam),
+              colorScheme:
+                  appearance?.courseColorScheme.value ??
+                  CourseColorScheme.qinghe,
+              saturation: appearance?.scheduleCourseSaturation.value ?? 1,
+            ),
           ),
         ];
 
         return AppPageContent(
           child: ListView(
+            key: const ValueKey('home-scroll'),
             padding: AppPageContent.padding.copyWith(
               bottom:
                   MediaQuery.paddingOf(context).bottom +
@@ -131,6 +180,70 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       }),
+    );
+  }
+
+  String _todaySummary(int lessonCount, int examCount) {
+    if (lessonCount == 0 && examCount == 0) return '今天没有课程安排，放松一下';
+    if (lessonCount == 0) return '今天有 $examCount 场考试';
+    if (examCount == 0) return '今天有 $lessonCount 节课';
+    return '今天有 $lessonCount 节课 · $examCount 场考试';
+  }
+}
+
+/// 首页分区：图标 + 标题与说明，下面承载具体卡片。
+class _HomeSection extends StatelessWidget {
+  const _HomeSection({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(icon, size: 13, color: colors.accent),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            Text(
+              title,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: text.labelSmall?.copyWith(color: colors.inkMuted),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.sm),
+        child,
+      ],
     );
   }
 }

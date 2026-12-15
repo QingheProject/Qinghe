@@ -5,7 +5,6 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
-import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
@@ -108,19 +107,16 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                     ),
                     const SizedBox(height: AppSpace.xl),
                   ],
-                  AppSectionHeader(title: scope),
+                  _GradesScopeHeader(scope: scope),
                   AppAcademicSummary(
                     grades: grades,
                     gpaMaximum: widget.gpaMaximum,
                   ),
                   const SizedBox(height: AppSpace.sm),
-                  Text(
-                    '绩点按学分加权估算。同一学期的同一门课只计一次，补考成绩公布后以补考为准。',
-                    style: text.bodySmall,
-                  ),
+                  const _GradesNote(),
                   const SizedBox(height: AppSpace.xl),
                   if (count == 0) ...[
-                    AppSectionHeader(title: coursesTitle),
+                    _GradesListHeader(title: coursesTitle),
                     const AppEmptyState(
                       icon: AppIcons.school,
                       title: '暂无成绩',
@@ -132,21 +128,40 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                       child: Pressable(
                         key: const ValueKey('academic-courses-toggle'),
                         color: context.colors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        pressedColor: context.buttonSurface,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         onTap: () => setState(
                           () => _coursesExpanded = !_coursesExpanded,
                         ),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
+                          constraints: const BoxConstraints(minHeight: 52),
                           child: Row(
                             children: [
-                              const SizedBox(width: AppSpace.lg),
+                              const SizedBox(width: AppSpace.md),
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: context.colors.accentSoft,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
+                                ),
+                                child: Icon(
+                                  AppIcons.book,
+                                  size: 15,
+                                  color: context.colors.accent,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpace.md),
                               Expanded(
                                 child: Semantics(
                                   header: true,
                                   child: Text(
                                     coursesTitle,
-                                    style: text.titleMedium,
+                                    style: text.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -163,7 +178,7 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
                                   size: 20,
                                 ),
                               ),
-                              const SizedBox(width: AppSpace.lg),
+                              const SizedBox(width: AppSpace.md),
                             ],
                           ),
                         ),
@@ -175,6 +190,122 @@ class _JwxtGradesPageState extends State<JwxtGradesPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _GradesScopeHeader extends StatelessWidget {
+  const _GradesScopeHeader({required this.scope});
+
+  final String scope;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: colors.accentSoft,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Icon(AppIcons.school, size: 16, color: colors.accent),
+        ),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  scope,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '估算绩点与已修学分',
+                style: text.bodySmall?.copyWith(color: colors.inkMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GradesNote extends StatelessWidget {
+  const _GradesNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(AppIcons.info, size: 14, color: colors.inkFaint),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              '绩点按学分加权估算。同一学期的同一门课只计一次，'
+              '补考成绩公布后以补考为准。',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.inkMuted,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GradesListHeader extends StatelessWidget {
+  const _GradesListHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: colors.accentSoft,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Icon(AppIcons.book, size: 15, color: colors.accent),
+        ),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -233,37 +364,72 @@ class _GradeFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final active = value.isNotEmpty;
     final foreground = onChanged == null ? colors.inkFaint : colors.ink;
-    return AppFieldLabel(
-      label: label,
-      child: Pressable(
-        color: onChanged == null ? colors.surfaceMuted : colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: onChanged == null ? null : () => _select(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.lg,
-              vertical: AppSpace.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _labelFor(value),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: foreground),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.sm),
-                Icon(AppIcons.chevronDown, size: 20, color: foreground),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            label,
+            style: text.labelSmall?.copyWith(
+              color: colors.inkMuted,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
-      ),
+        Pressable(
+          color: onChanged == null
+              ? colors.surfaceMuted
+              : active
+              ? Color.alphaBlend(
+                  colors.accent.withValues(alpha: 0.07),
+                  colors.surface,
+                )
+              : colors.surface,
+          pressedColor: context.buttonSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onChanged == null ? null : () => _select(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.md,
+                vertical: AppSpace.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    AppIcons.calendar,
+                    size: 16,
+                    color: onChanged == null
+                        ? colors.inkFaint
+                        : active
+                        ? colors.accent
+                        : colors.inkMuted,
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Text(
+                      _labelFor(value),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        color: foreground,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Icon(AppIcons.chevronDown, size: 18, color: foreground),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -326,7 +492,20 @@ class _CourseGradeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(course.course, style: text.titleMedium),
+          Row(
+            children: [
+              Icon(AppIcons.book, size: 17, color: context.colors.accent),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text(
+                  course.course,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (period.isNotEmpty) ...[
             const SizedBox(height: AppSpace.xs),
             Text(period, style: text.bodySmall),
@@ -389,14 +568,16 @@ class _GradeAttempt extends StatelessWidget {
                 alignment: Alignment.topRight,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.sm,
-                    vertical: AppSpace.xs,
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: grade.score.isNotEmpty && standalone
+                    color: grade.score.isEmpty
+                        ? colors.surfaceMuted
+                        : standalone || grade.isMakeup
                         ? colors.accentSoft
                         : colors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Semantics(
                     label: '成绩 $score',
@@ -426,11 +607,9 @@ class _GradeAttempt extends StatelessWidget {
         if (details.isNotEmpty) ...[
           const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: AppSpace.md,
+            spacing: AppSpace.sm,
             runSpacing: AppSpace.xs,
-            children: [
-              for (final detail in details) Text(detail, style: text.bodySmall),
-            ],
+            children: [for (final detail in details) _GradeMeta(text: detail)],
           ),
         ],
       ],
@@ -444,6 +623,31 @@ class _GradeAttempt extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: content,
+    );
+  }
+}
+
+class _GradeMeta extends StatelessWidget {
+  const _GradeMeta({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.inkMuted,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
   }
 }
