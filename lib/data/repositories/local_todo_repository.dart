@@ -1,0 +1,101 @@
+import 'dart:convert';
+
+import 'package:get/get.dart';
+import 'package:qinghe_app/data/models/todo_item.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 本地待办仓库：按天查询，供待办页与周 / 日课表共用同一份数据。
+class LocalTodoRepository {
+  static const _key = 'local_todos_v1';
+
+  final _items = <TodoItem>[].obs;
+
+  List<TodoItem> get items => List.unmodifiable(_items);
+  RxList<TodoItem> get reactiveItems => _items;
+
+  /// 某一天的待办：未完成在前，再按时间与标题排序。
+  List<TodoItem> on(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final result = <TodoItem>[
+      for (final item in _items)
+        if (item.day == day) item,
+    ];
+    result.sort((left, right) {
+      if (left.done != right.done) return left.done ? 1 : -1;
+      final byTime = left.time.compareTo(right.time);
+      if (byTime != 0) return byTime;
+      return left.title.compareTo(right.title);
+    });
+    return result;
+  }
+
+  /// 特定日期范围内（含首尾）是否有待办。
+  bool hasTodoInWeek(DateTime monday, DateTime sunday) {
+    final start = DateTime(monday.year, monday.month, monday.day);
+    final end = DateTime(sunday.year, sunday.month, sunday.day);
+    return _items.any(
+      (item) => !item.day.isBefore(start) && !item.day.isAfter(end),
+    );
+  }
+
+  Future<void> load() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final stored = preferences.getString(_key);
+      if (stored == null) return;
+      final decoded = jsonDecode(stored);
+      if (decoded is! List) return;
+      final restored = <TodoItem>[];
+      for (final raw in decoded) {
+        final item = TodoItem.fromJson(raw);
+        if (item != null && item.title.trim().isNotEmpty) restored.add(item);
+      }
+      _items.assignAll(restored);
+    } on FormatException {
+      _items.clear();
+    } on TypeError {
+      _items.clear();
+    }
+  }
+
+  Future<TodoItem?> add({
+    required String title,
+    required DateTime date,
+    String time = '',
+  }) async {
+    final text = title.trim();
+    if (text.isEmpty) return null;
+    final now = DateTime.now();
+    final item = TodoItem(
+      id: '${now.microsecondsSinceEpoch}',
+      title: text,
+      date: DateTime(date.year, date.month, date.day),
+      time: time.trim(),
+    );
+    _items.insert(0, item);
+    await _persist();
+    return item;
+  }
+
+  Future<void> toggle(String id) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    _items[index] = _items[index].copyWith(done: !_items[index].done);
+    await _persist();
+  }
+
+  Future<void> remove(String id) async {
+    final before = _items.length;
+    _items.removeWhere((item) => item.id == id);
+    if (_items.length == before) return;
+    await _persist();
+  }
+
+  Future<void> _persist() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _key,
+      jsonEncode([for (final item in _items) item.toJson()]),
+    );
+  }
+}

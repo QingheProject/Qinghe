@@ -5,6 +5,7 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
+import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 
 /// 启动页：并行完成本地准备工作与开场动画，二者都结束后离开。
 class SplashController extends GetxController {
@@ -14,6 +15,7 @@ class SplashController extends GetxController {
     this._profile,
     this._timetable,
     this._academics,
+    this._todos,
   );
 
   final AppSession _session;
@@ -21,6 +23,7 @@ class SplashController extends GetxController {
   final StudentProfileController _profile;
   final LocalTimetableRepository _timetable;
   final LocalAcademicRepository _academics;
+  final LocalTodoRepository _todos;
   late final Future<void> _ready;
   bool _leaving = false;
 
@@ -37,6 +40,7 @@ class SplashController extends GetxController {
       _profile.load(),
       _timetable.load(),
       _academics.load(),
+      _todos.load(),
     ]);
   }
 

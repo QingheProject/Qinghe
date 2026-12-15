@@ -63,7 +63,11 @@ abstract final class AppTheme {
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
           ),
+          enableFeedback: false,
         ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: const ButtonStyle(enableFeedback: false),
       ),
       listTileTheme: ListTileThemeData(
         titleTextStyle: text.bodyMedium,
@@ -136,6 +140,7 @@ abstract final class AppTheme {
         space: 1,
       ),
       tooltipTheme: TooltipThemeData(
+        enableFeedback: false,
         decoration: BoxDecoration(
           color: colors.ink,
           borderRadius: BorderRadius.circular(AppRadius.xs),

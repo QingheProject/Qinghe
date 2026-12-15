@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
@@ -9,6 +11,8 @@ import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/models/timetable_exam.dart';
+import 'package:qinghe_app/data/models/todo_item.dart';
+import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/home/widgets/lesson_sheet.dart';
 import 'package:qinghe_app/features/schedule/controllers/schedule_controller.dart';
 import 'package:qinghe_app/features/schedule/widgets/exam_sheet.dart';
@@ -30,6 +34,9 @@ const _listBottomGap = 24.0;
 
 /// 没课的日子在标题下方留给说明文字的高度。
 const _emptyHeight = 20.0;
+
+/// 一天有待办时，标题下方待办条的固定高度。
+const _todoStripHeight = 34.0;
 
 /// 时间轴轨道所在列：左侧时间（[railTimeWidth]）之后、卡片之前。
 const _railTimeWidth = 54.0;
@@ -69,6 +76,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   _DayEdge? _lastPull;
   double _pullDistance = 0;
   final _edgeHint = ValueNotifier<(_DayEdge, String)?>(null);
+  Worker? _todoWorker;
 
   late List<double> _heights;
   late List<double> _offsets;
@@ -97,6 +105,14 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
     _leadingPage = _activePage;
     _ensureLayout();
     _list.addListener(_onScroll);
+    if (Get.isRegistered<LocalTodoRepository>()) {
+      _todoWorker = ever(Get.find<LocalTodoRepository>().reactiveItems, (_) {
+        if (!mounted) return;
+        _layoutKey = null;
+        _ensureLayout();
+        setState(() {});
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _jumpToPage(_activePage, animate: false);
     });
@@ -142,6 +158,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   @override
   void dispose() {
     _list.removeListener(_onScroll);
+    _todoWorker?.dispose();
     _list.dispose();
     _edgeHint.dispose();
     _titleOpacity.dispose();
@@ -156,9 +173,14 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
 
   double _heightFor(int page) {
     final count = _entryCount(page);
+    final date = _controller.dateForPage(page);
+    final hasTodos =
+        Get.isRegistered<LocalTodoRepository>() &&
+        Get.find<LocalTodoRepository>().on(date).isNotEmpty;
     return _headerHeight +
         (count == 0 ? _emptyHeight : count * _entryHeight) +
-        _dayGap;
+        _dayGap +
+        (hasTodos ? _todoStripHeight : 0);
   }
 
   /// 课表或天数没变时复用上一次的高度表。
@@ -546,10 +568,15 @@ class _DaySection extends StatelessWidget {
     final exams = controller.examsOn(date);
     final entries = lessons.length + exams.length;
     final hasClass = entries > 0;
+    final todos = Get.isRegistered<LocalTodoRepository>()
+        ? Get.find<LocalTodoRepository>().on(date)
+        : const <TodoItem>[];
+    final todoHeight = todos.isEmpty ? 0.0 : _todoStripHeight;
     final total =
         _headerHeight +
         (hasClass ? entries * _entryHeight : _emptyHeight) +
-        _dayGap;
+        _dayGap +
+        todoHeight;
 
     return SizedBox(
       height: total,
@@ -569,11 +596,13 @@ class _DaySection extends StatelessWidget {
                 color: hasClass
                     ? colors.line
                     : colors.line.withValues(alpha: 0.72),
-                start: _headerHeight + _entryHeight / 2,
+                start: _headerHeight + todoHeight + _entryHeight / 2,
                 unit: _entryHeight,
                 count: entries,
                 // 最后一天不再向下延续。
-                end: isLastPage && !hasClass ? _headerHeight : null,
+                end: isLastPage && !hasClass
+                    ? _headerHeight + todoHeight
+                    : null,
               ),
             ),
           ),
@@ -587,6 +616,15 @@ class _DaySection extends StatelessWidget {
                 entryCount: entries,
                 opacity: titleOpacity,
               ),
+              if (todos.isNotEmpty)
+                _DayTodoStrip(
+                  key: ValueKey(
+                    'schedule-day-todo-'
+                    '${date.year}${date.month}${date.day}',
+                  ),
+                  date: date,
+                  todos: todos,
+                ),
               for (final lesson in lessons)
                 SizedBox(
                   height: _entryHeight,
@@ -634,7 +672,7 @@ class _DaySection extends StatelessWidget {
           if (!hasClass)
             Positioned(
               left: _railCenter + 12,
-              top: _headerHeight - 4,
+              top: _headerHeight + todoHeight - 4,
               right: 20,
               child: IgnorePointer(
                 child: Text(
@@ -717,6 +755,67 @@ class _DayTitle extends StatelessWidget {
                   child: child,
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// 某一天的待办条：显示第一条待办与总数，点击进入待办页。
+class _DayTodoStrip extends StatelessWidget {
+  const _DayTodoStrip({required this.date, required this.todos, super.key});
+
+  final DateTime date;
+  final List<TodoItem> todos;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final first = todos.first;
+    return SizedBox(
+      height: _todoStripHeight,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_railCenter + 12, 0, 20, 6),
+        child: Pressable(
+          onTap: () => Get.toNamed<void>(AppRoutes.todos),
+          semanticLabel: '${date.month}月${date.day}日，${todos.length}项待办，打开待办',
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          color: colors.accentSoft,
+          pressedColor: colors.accent.withValues(alpha: 0.16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Icon(AppIcons.todo, size: 13, color: colors.accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    first.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: first.done ? colors.inkFaint : colors.ink,
+                      fontWeight: FontWeight.w600,
+                      decoration: first.done
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                ),
+                if (todos.length > 1) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '+${todos.length - 1}',
+                    style: text.labelSmall?.copyWith(
+                      color: colors.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

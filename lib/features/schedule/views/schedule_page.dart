@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
@@ -11,7 +10,9 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
+import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/data/models/timetable_exam.dart';
+import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/features/course_edit/views/add_lesson_page.dart';
@@ -33,7 +34,6 @@ class SchedulePage extends GetView<ScheduleController> {
   const SchedulePage({super.key});
 
   void _shiftWeek(VoidCallback action) {
-    HapticFeedback.selectionClick();
     action();
   }
 
@@ -46,7 +46,6 @@ class SchedulePage extends GetView<ScheduleController> {
       showAppToast(context, '还没有课表，先导入课表后再切换周次。');
       return;
     }
-    HapticFeedback.selectionClick();
     if (controller.viewMode.value == ScheduleViewMode.day) {
       await showScheduleCalendarSheet(context: context, controller: controller);
       return;
@@ -98,7 +97,6 @@ class SchedulePage extends GetView<ScheduleController> {
       controller.clearGhost();
       return;
     }
-    HapticFeedback.selectionClick();
     controller.selectGhost(dayIndex, period);
   }
 
@@ -110,7 +108,6 @@ class SchedulePage extends GetView<ScheduleController> {
     final ghost = controller.ghostSlot.value;
     if (ghost == null || ghost.dayIndex >= days.length) return;
     final date = days[ghost.dayIndex];
-    HapticFeedback.selectionClick();
     final result = await Get.toNamed<Object?>(
       AppRoutes.addLesson,
       arguments: AddLessonArgs(weekday: date.weekday, period: ghost.period),
@@ -161,6 +158,7 @@ class SchedulePage extends GetView<ScheduleController> {
                 DateTime(date.year, date.month, date.day),
           },
         ),
+        _WeekTodoBar(days: days, timeRailWidth: timeRailWidth),
         const SizedBox(height: AppSpace.sm),
         Expanded(
           child: _scrollable(
@@ -600,6 +598,123 @@ class _DayLabel extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 周视图日期下方的一条待办带：左侧是进入待办页的入口，每列显示当天待办数量。
+class _WeekTodoBar extends StatelessWidget {
+  const _WeekTodoBar({required this.days, required this.timeRailWidth});
+
+  final List<DateTime> days;
+  final double timeRailWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final repo = Get.isRegistered<LocalTodoRepository>()
+        ? Get.find<LocalTodoRepository>()
+        : null;
+    if (repo == null) return const SizedBox(height: AppSpace.xs);
+    return Obx(() {
+      return SizedBox(
+        height: 28,
+        child: Row(
+          children: [
+            SizedBox(
+              width: timeRailWidth,
+              child: Center(
+                child: Pressable(
+                  key: const ValueKey('schedule-todo-entry'),
+                  onTap: () => Get.toNamed<void>(AppRoutes.todos),
+                  semanticLabel: '打开待办',
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 4,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(AppIcons.todo, size: 13, color: colors.inkMuted),
+                          const SizedBox(width: 3),
+                          Text(
+                            '待办',
+                            style: text.labelSmall?.copyWith(
+                              color: colors.inkMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            for (final day in days)
+              Expanded(
+                child: _WeekTodoBadge(day: day, items: repo.on(day)),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+class _WeekTodoBadge extends StatelessWidget {
+  const _WeekTodoBadge({required this.day, required this.items});
+
+  final DateTime day;
+  final List<TodoItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final allDone = items.every((item) => item.done);
+    final foreground = allDone ? colors.inkMuted : colors.accent;
+    return Center(
+      child: Pressable(
+        key: ValueKey('schedule-todo-day-${day.year}${day.month}${day.day}'),
+        onTap: () => Get.toNamed<void>(AppRoutes.todos),
+        semanticLabel:
+            '${day.month}月${day.day}日，${items.length}项待办'
+            '${allDone ? '，已全部完成' : ''}',
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        child: Container(
+          height: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: allDone ? colors.surfaceMuted : colors.accentSoft,
+            borderRadius: BorderRadius.circular(AppRadius.xs),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                allDone ? AppIcons.check : AppIcons.todo,
+                size: 11,
+                color: foreground,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '${items.length}',
+                style: text.labelSmall?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),

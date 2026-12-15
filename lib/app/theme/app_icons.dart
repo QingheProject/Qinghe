@@ -45,6 +45,7 @@ abstract final class AppIcons {
   static const error = PhosphorIconsBold.warningCircle;
   static const info = PhosphorIconsBold.info;
   static const calendarCheck = PhosphorIconsBold.calendarCheck;
+  static const todo = PhosphorIconsBold.listChecks;
   static const textTop = PhosphorIconsBold.alignTopSimple;
   static const textCenter = PhosphorIconsBold.alignCenterVerticalSimple;
   static const textBottom = PhosphorIconsBold.alignBottomSimple;
