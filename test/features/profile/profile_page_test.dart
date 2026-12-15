@@ -133,6 +133,29 @@ void main() {
       tester.state<ScrollableState>(list).position.pixels,
       greaterThan(beforeJump),
     );
+    final afterJump = tester.state<ScrollableState>(list).position.pixels;
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('profile-major-letter-Z'))),
+    );
+    await tester.pump();
+    await drag.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('profile-major-letter-C'))),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('profile-major-active-letter')),
+      findsOneWidget,
+    );
+    expect(
+      tester.state<ScrollableState>(list).position.pixels,
+      lessThan(afterJump),
+    );
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('profile-major-active-letter')),
+      findsNothing,
+    );
     await tester.enterText(search, '软件');
     await tester.pumpAndSettle();
     expect(

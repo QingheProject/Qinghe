@@ -26,6 +26,7 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
   String _query = '';
+  String? _activeLetter;
 
   @override
   void dispose() {
@@ -55,15 +56,33 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
     };
   }
 
-  void _jumpTo(String letter) {
+  void _jumpTo(String letter, {required bool animate}) {
     final target = _offsets(_groups)[letter];
     if (target == null || !_scroll.hasClients) return;
     final max = _scroll.position.maxScrollExtent;
-    _scroll.animateTo(
-      target.clamp(0.0, max),
-      duration: AppMotion.of(context, const Duration(milliseconds: 240)),
-      curve: AppMotion.emphasized,
-    );
+    final offset = target.clamp(0.0, max).toDouble();
+    if (animate) {
+      _scroll.animateTo(
+        offset,
+        duration: AppMotion.of(context, const Duration(milliseconds: 240)),
+        curve: AppMotion.emphasized,
+      );
+    } else {
+      _scroll.jumpTo(offset);
+    }
+  }
+
+  void _selectLetter(String letter, bool dragging) {
+    if (_activeLetter != letter) {
+      setState(() => _activeLetter = letter);
+    }
+    _jumpTo(letter, animate: !dragging);
+  }
+
+  void _endLetterSelection() {
+    if (_activeLetter != null) {
+      setState(() => _activeLetter = null);
+    }
   }
 
   Map<String, double> _offsets(Map<String, List<ProfileMajor>> groups) {
@@ -102,7 +121,10 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
                   key: const ValueKey('major-search-field'),
                   controller: _search,
                   textInputAction: TextInputAction.search,
-                  onChanged: (value) => setState(() => _query = value),
+                  onChanged: (value) => setState(() {
+                    _query = value;
+                    _activeLetter = null;
+                  }),
                   style: text.bodyMedium,
                   decoration: InputDecoration(
                     hintText: '搜索专业名称或首字母',
@@ -118,6 +140,7 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
                             onPressed: () => setState(() {
                               _search.clear();
                               _query = '';
+                              _activeLetter = null;
                             }),
                             icon: const Icon(AppIcons.close, size: 18),
                           ),
@@ -136,7 +159,7 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
                             padding: const EdgeInsets.fromLTRB(
                               AppSpace.xl,
                               0,
-                              26,
+                              32,
                               AppSpace.xl,
                             ),
                             children: [
@@ -196,9 +219,40 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
                             bottom: 0,
                             child: _LetterIndex(
                               letters: letters,
-                              onSelected: _jumpTo,
+                              activeLetter: _activeLetter,
+                              onSelected: _selectLetter,
+                              onEnd: _endLetterSelection,
                             ),
                           ),
+                          if (_activeLetter != null)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Align(
+                                  alignment: Alignment.center,
+                                  child: Container(
+                                    key: const ValueKey(
+                                      'profile-major-active-letter',
+                                    ),
+                                    width: 56,
+                                    height: 56,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: colors.ink.withValues(alpha: 0.86),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _activeLetter!,
+                                      style: text.titleLarge?.copyWith(
+                                        color: colors.canvas,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
               ),
@@ -261,53 +315,89 @@ class _MajorRow extends StatelessWidget {
 }
 
 class _LetterIndex extends StatelessWidget {
-  const _LetterIndex({required this.letters, required this.onSelected});
+  const _LetterIndex({
+    required this.letters,
+    required this.activeLetter,
+    required this.onSelected,
+    required this.onEnd,
+  });
 
   final List<String> letters;
-  final ValueChanged<String> onSelected;
+  final String? activeLetter;
+  final void Function(String letter, bool dragging) onSelected;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (letters.length < 2) return const SizedBox.shrink();
+    return SizedBox(
+      width: 32,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final itemHeight = constraints.maxHeight / letters.length;
+            String letterAt(Offset position) =>
+                letters[(position.dy / itemHeight).floor().clamp(
+                  0,
+                  letters.length - 1,
+                )];
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) =>
+                  onSelected(letterAt(details.localPosition), false),
+              onTapUp: (_) => onEnd(),
+              onTapCancel: onEnd,
+              onVerticalDragStart: (details) =>
+                  onSelected(letterAt(details.localPosition), true),
+              onVerticalDragUpdate: (details) =>
+                  onSelected(letterAt(details.localPosition), true),
+              onVerticalDragEnd: (_) => onEnd(),
+              onVerticalDragCancel: onEnd,
+              child: Column(
+                children: [
+                  for (final letter in letters)
+                    _LetterItem(
+                      key: ValueKey('profile-major-letter-$letter'),
+                      height: itemHeight,
+                      letter: letter,
+                      active: letter == activeLetter,
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LetterItem extends StatelessWidget {
+  const _LetterItem({
+    required this.height,
+    required this.letter,
+    required this.active,
+    super.key,
+  });
+
+  final double height;
+  final String letter;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    if (letters.length < 2) return const SizedBox.shrink();
-    return Container(
-      width: 26,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final itemHeight = constraints.maxHeight / letters.length;
-          String letterAt(Offset position) =>
-              letters[(position.dy / itemHeight).floor().clamp(
-                0,
-                letters.length - 1,
-              )];
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) => onSelected(letterAt(details.localPosition)),
-            onVerticalDragUpdate: (details) =>
-                onSelected(letterAt(details.localPosition)),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final letter in letters)
-                  SizedBox(
-                    key: ValueKey('profile-major-letter-$letter'),
-                    height: itemHeight,
-                    child: Center(
-                      child: Text(
-                        letter,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colors.inkMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
+    return SizedBox(
+      height: height,
+      child: Center(
+        child: Text(
+          letter,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: active ? colors.accent : colors.inkMuted,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
