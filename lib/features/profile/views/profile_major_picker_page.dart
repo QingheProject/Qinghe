@@ -315,6 +315,8 @@ class _MajorRow extends StatelessWidget {
 }
 
 class _LetterIndex extends StatelessWidget {
+  static const _maxItemHeight = 20.0;
+
   const _LetterIndex({
     required this.letters,
     required this.activeLetter,
@@ -332,42 +334,56 @@ class _LetterIndex extends StatelessWidget {
     if (letters.length < 2) return const SizedBox.shrink();
     return SizedBox(
       width: 32,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final itemHeight = constraints.maxHeight / letters.length;
-            String letterAt(Offset position) =>
-                letters[(position.dy / itemHeight).floor().clamp(
-                  0,
-                  letters.length - 1,
-                )];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (details) =>
-                  onSelected(letterAt(details.localPosition), false),
-              onTapUp: (_) => onEnd(),
-              onTapCancel: onEnd,
-              onVerticalDragStart: (details) =>
-                  onSelected(letterAt(details.localPosition), true),
-              onVerticalDragUpdate: (details) =>
-                  onSelected(letterAt(details.localPosition), true),
-              onVerticalDragEnd: (_) => onEnd(),
-              onVerticalDragCancel: onEnd,
-              child: Column(
-                children: [
-                  for (final letter in letters)
-                    _LetterItem(
-                      key: ValueKey('profile-major-letter-$letter'),
-                      height: itemHeight,
-                      letter: letter,
-                      active: letter == activeLetter,
-                    ),
-                ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemHeight = (constraints.maxHeight / letters.length)
+              .clamp(0.0, _maxItemHeight)
+              .toDouble();
+          final totalHeight = itemHeight * letters.length;
+          final topInset = ((constraints.maxHeight - totalHeight) / 2)
+              .clamp(0.0, double.infinity)
+              .toDouble();
+          String letterAt(Offset position) {
+            final local = position.dy - topInset;
+            return letters[(local / itemHeight).floor().clamp(
+              0,
+              letters.length - 1,
+            )];
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) =>
+                onSelected(letterAt(details.localPosition), false),
+            onTapUp: (_) => onEnd(),
+            onTapCancel: onEnd,
+            onVerticalDragStart: (details) =>
+                onSelected(letterAt(details.localPosition), true),
+            onVerticalDragUpdate: (details) =>
+                onSelected(letterAt(details.localPosition), true),
+            onVerticalDragEnd: (_) => onEnd(),
+            onVerticalDragCancel: onEnd,
+            child: SizedBox(
+              width: 32,
+              height: constraints.maxHeight,
+              child: Align(
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final letter in letters)
+                      _LetterItem(
+                        key: ValueKey('profile-major-letter-$letter'),
+                        height: itemHeight,
+                        letter: letter,
+                        active: letter == activeLetter,
+                      ),
+                  ],
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

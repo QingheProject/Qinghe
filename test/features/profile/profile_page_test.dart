@@ -126,6 +126,25 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
+    final listRect = tester.getRect(
+      find.byKey(const ValueKey('profile-major-scroll')),
+    );
+    final firstLetter = tester.getCenter(
+      find.byKey(const ValueKey('profile-major-letter-C')),
+    );
+    final lastLetter = tester.getCenter(
+      find.byKey(const ValueKey('profile-major-letter-Z')),
+    );
+    expect(
+      (firstLetter.dy + lastLetter.dy) / 2,
+      closeTo(listRect.center.dy, 1),
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('profile-major-letter-Z')))
+          .height,
+      lessThanOrEqualTo(20),
+    );
     final beforeJump = tester.state<ScrollableState>(list).position.pixels;
     await tester.tap(find.byKey(const ValueKey('profile-major-letter-Z')));
     await tester.pumpAndSettle();
