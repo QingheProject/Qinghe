@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
@@ -31,10 +33,41 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _pressed = false;
+  Timer? _pressTimer;
+  Offset? _downPosition;
 
   void _setPressed(bool value) {
     if (widget.onTap == null || _pressed == value) return;
     setState(() => _pressed = value);
+  }
+
+  void _schedulePress(PointerDownEvent event) {
+    if (widget.onTap == null) return;
+    _downPosition = event.position;
+    _pressTimer?.cancel();
+    _pressTimer = Timer(AppMotion.pressDelay, () {
+      if (!mounted || _downPosition == null) return;
+      _setPressed(true);
+    });
+  }
+
+  void _cancelPress() {
+    _pressTimer?.cancel();
+    _pressTimer = null;
+    _downPosition = null;
+    _setPressed(false);
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final down = _downPosition;
+    if (down == null) return;
+    if ((event.position - down).distance > 12) _cancelPress();
+  }
+
+  @override
+  void dispose() {
+    _pressTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -42,15 +75,29 @@ class _PressableState extends State<Pressable> {
     final pressed = _pressed && widget.onTap != null;
     Widget content = widget.child;
     if (widget.color.a > 0 || widget.pressedColor != null) {
+      // Colors.transparent 是黑色透明，直接插值会闪黑；
+      // 透明底色时使用按压色的透明版本，只过渡透明度。
+      final idleColor = widget.color.a == 0 && widget.pressedColor != null
+          ? widget.pressedColor!.withValues(alpha: 0)
+          : widget.color;
       final background = pressed
           ? (widget.pressedColor ?? widget.color)
-          : widget.color;
-      final box = AnimatedContainer(
-        duration: AppMotion.of(context, const Duration(milliseconds: 100)),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: widget.borderRadius,
+          : idleColor;
+      final box = TweenAnimationBuilder<Color?>(
+        tween: ColorTween(begin: idleColor, end: background),
+        duration: AppMotion.of(
+          context,
+          pressed
+              ? const Duration(milliseconds: 120)
+              : const Duration(milliseconds: 260),
+        ),
+        curve: Curves.easeOutCubic,
+        builder: (context, color, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: color ?? background,
+            borderRadius: widget.borderRadius,
+          ),
+          child: child,
         ),
         child: content,
       );
@@ -81,15 +128,14 @@ class _PressableState extends State<Pressable> {
           ),
         },
         child: Listener(
-          onPointerDown: widget.onTap == null ? null : (_) => _setPressed(true),
-          onPointerUp: widget.onTap == null ? null : (_) => _setPressed(false),
-          onPointerCancel: widget.onTap == null
-              ? null
-              : (_) => _setPressed(false),
+          onPointerDown: widget.onTap == null ? null : _schedulePress,
+          onPointerMove: widget.onTap == null ? null : _onPointerMove,
+          onPointerUp: widget.onTap == null ? null : (_) => _cancelPress(),
+          onPointerCancel: widget.onTap == null ? null : (_) => _cancelPress(),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
-            onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
+            onTapCancel: widget.onTap == null ? null : _cancelPress,
             child: content,
           ),
         ),

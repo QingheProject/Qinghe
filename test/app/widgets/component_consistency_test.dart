@@ -5,6 +5,7 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
@@ -100,5 +101,37 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  testWidgets('暗色模式次级按钮底色比表面稍亮', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Center(
+            child: AppButton(
+              label: '按钮',
+              tone: AppButtonTone.secondary,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pressable = tester.widget<Pressable>(
+      find.descendant(
+        of: find.byType(AppButton),
+        matching: find.byType(Pressable),
+      ),
+    );
+    expect(
+      pressable.color,
+      Color.lerp(AppColors.dark.surfaceMuted, AppColors.dark.ink, 0.08),
+    );
+    expect(
+      pressable.color.computeLuminance(),
+      greaterThan(AppColors.dark.surfaceMuted.computeLuminance()),
+    );
   });
 }

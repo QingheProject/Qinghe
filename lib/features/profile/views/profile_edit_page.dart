@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -340,12 +341,43 @@ class _ProfileSaveAction extends StatefulWidget {
 
 class _ProfileSaveActionState extends State<_ProfileSaveAction> {
   bool _pressed = false;
+  Timer? _pressTimer;
+  Offset? _downPosition;
 
   bool get _enabled => !widget.saving;
 
   void _setPressed(bool value) {
     if (!_enabled || _pressed == value) return;
     setState(() => _pressed = value);
+  }
+
+  void _schedulePress(PointerDownEvent event) {
+    if (!_enabled) return;
+    _downPosition = event.position;
+    _pressTimer?.cancel();
+    _pressTimer = Timer(AppMotion.pressDelay, () {
+      if (!mounted || _downPosition == null) return;
+      _setPressed(true);
+    });
+  }
+
+  void _cancelPress() {
+    _pressTimer?.cancel();
+    _pressTimer = null;
+    _downPosition = null;
+    _setPressed(false);
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final down = _downPosition;
+    if (down == null) return;
+    if ((event.position - down).distance > 12) _cancelPress();
+  }
+
+  @override
+  void dispose() {
+    _pressTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -361,13 +393,14 @@ class _ProfileSaveActionState extends State<_ProfileSaveAction> {
       button: true,
       enabled: _enabled,
       child: Listener(
-        onPointerDown: _enabled ? (_) => _setPressed(true) : null,
-        onPointerUp: _enabled ? (_) => _setPressed(false) : null,
-        onPointerCancel: _enabled ? (_) => _setPressed(false) : null,
+        onPointerDown: _enabled ? _schedulePress : null,
+        onPointerMove: _enabled ? _onPointerMove : null,
+        onPointerUp: _enabled ? (_) => _cancelPress() : null,
+        onPointerCancel: _enabled ? (_) => _cancelPress() : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _enabled ? widget.onPressed : null,
-          onTapCancel: _enabled ? () => _setPressed(false) : null,
+          onTapCancel: _enabled ? _cancelPress : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
             child: Center(

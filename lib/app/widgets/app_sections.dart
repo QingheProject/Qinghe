@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
@@ -239,7 +241,7 @@ class AppListRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Pressable(
       onTap: onTap,
-      pressedColor: colors.surfaceMuted,
+      pressedColor: context.buttonSurface,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
@@ -269,8 +271,21 @@ class AppListRow extends StatelessWidget {
   }
 }
 
-/// 轻量提示，使用主题中的扁平浮动样式。
-void showAppToast(BuildContext context, String message) {
+const _toastChannel = MethodChannel('dev.qinghe.qinghe_app/toast');
+
+/// 轻量提示：Android 使用系统原生 Toast，其他平台使用 Flutter 提示。
+Future<void> showAppToast(BuildContext context, String message) async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      await _toastChannel.invokeMethod<void>('show', message);
+      return;
+    } on MissingPluginException {
+      // 测试环境未注册原生通道时回退到 Flutter 提示。
+    } on PlatformException {
+      // 原生提示调用失败时回退到 Flutter 提示。
+    }
+  }
+  if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(

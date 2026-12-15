@@ -20,9 +20,6 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  static const _copyFeedback = MethodChannel(
-    'dev.qinghe.qinghe_app/clipboard_feedback',
-  );
   static const _qqGroupChannel = MethodChannel(
     'dev.qinghe.qinghe_app/qq_group',
   );
@@ -31,11 +28,7 @@ class _AboutPageState extends State<AboutPage> {
   Future<void> _copy(String value, String message) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      await _copyFeedback.invokeMethod<void>('showAfterCopy', message);
-    } else {
-      showAppToast(context, message);
-    }
+    await showAppToast(context, message);
   }
 
   Future<void> _openQqGroup() async {

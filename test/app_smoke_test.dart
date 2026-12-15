@@ -238,25 +238,23 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     String? copiedLink;
-    MethodCall? copyFeedback;
-    const feedbackChannel = MethodChannel(
-      'dev.qinghe.qinghe_app/clipboard_feedback',
-    );
+    MethodCall? toastFeedback;
+    const toastChannel = MethodChannel('dev.qinghe.qinghe_app/toast');
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
         copiedLink = (call.arguments as Map)['text'] as String;
       }
       return null;
     });
-    messenger.setMockMethodCallHandler(feedbackChannel, (call) async {
-      copyFeedback = call;
+    messenger.setMockMethodCallHandler(toastChannel, (call) async {
+      toastFeedback = call;
       return null;
     });
     await tester.tap(find.text('GitHub 仓库'));
     await tester.pumpAndSettle();
     expect(copiedLink, 'https://github.com/QingheProject/Qinghe');
-    expect(copyFeedback?.method, 'showAfterCopy');
-    expect(copyFeedback?.arguments, '已复制 GitHub 仓库链接');
+    expect(toastFeedback?.method, 'show');
+    expect(toastFeedback?.arguments, '已复制 GitHub 仓库链接');
     expect(find.byType(SnackBar), findsNothing);
 
     const qqChannel = MethodChannel('dev.qinghe.qinghe_app/qq_group');
@@ -278,10 +276,10 @@ void main() {
     await tester.tap(qqGroup);
     await tester.pumpAndSettle();
     expect(copiedLink, '1135791915');
-    expect(copyFeedback?.arguments, '已复制群号，可在 QQ 搜索加入');
+    expect(toastFeedback?.arguments, '已复制群号，可在 QQ 搜索加入');
 
     messenger.setMockMethodCallHandler(SystemChannels.platform, null);
-    messenger.setMockMethodCallHandler(feedbackChannel, null);
+    messenger.setMockMethodCallHandler(toastChannel, null);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('profile-scroll')), findsOneWidget);

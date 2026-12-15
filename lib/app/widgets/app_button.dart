@@ -31,10 +31,14 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final (background, foreground) = switch (tone) {
       AppButtonTone.primary => (colors.ink, colors.canvas),
-      AppButtonTone.secondary => (colors.surfaceMuted, colors.ink),
-      AppButtonTone.quiet => (Colors.transparent, colors.inkMuted),
+      AppButtonTone.secondary => (context.buttonSurface, colors.ink),
+      AppButtonTone.quiet => (
+        Colors.transparent,
+        dark ? Color.lerp(colors.inkMuted, colors.ink, 0.18)! : colors.inkMuted,
+      ),
     };
     final duration = AppMotion.of(context, AppMotion.medium);
 

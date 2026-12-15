@@ -67,14 +67,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        MethodChannel(messenger, "dev.qinghe.qinghe_app/clipboard_feedback")
+        MethodChannel(messenger, "dev.qinghe.qinghe_app/toast")
             .setMethodCallHandler { call, result ->
-                if (call.method != "showAfterCopy") {
+                if (call.method != "show") {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
                 val message = call.arguments as? String
-                if (message != null) {
+                if (!message.isNullOrEmpty()) {
                     Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }
                 result.success(null)

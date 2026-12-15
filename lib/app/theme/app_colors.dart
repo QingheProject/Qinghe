@@ -281,4 +281,9 @@ abstract final class CoursePalette {
 
 extension AppColorsContext on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
+
+  /// 按钮底色；暗色模式下比次级表面稍亮，避免按钮陷进背景。
+  Color get buttonSurface => Theme.of(this).brightness == Brightness.dark
+      ? Color.lerp(colors.surfaceMuted, colors.ink, 0.08)!
+      : colors.surfaceMuted;
 }
