@@ -15,6 +15,7 @@ import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/widgets/student_avatar.dart';
+import 'package:qinghe_app/features/profile/views/profile_crop_page.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_cover.dart';
 import 'package:qinghe_app/services/profile_image_store.dart';
 
@@ -70,6 +71,9 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
 
   Future<void> _pickAvatarImage() async {
     await _pickImage(
+      title: '裁剪头像',
+      aspectRatio: 1,
+      outputWidth: 512,
       onPicked: (path) {
         setState(() {
           _avatarImagePath = path;
@@ -83,6 +87,9 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
 
   Future<void> _pickBackgroundImage() async {
     await _pickImage(
+      title: '裁剪背景',
+      aspectRatio: 16 / 9,
+      outputWidth: 1280,
       onPicked: (path) {
         setState(() {
           _backgroundImagePath = path;
@@ -95,6 +102,9 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
   }
 
   Future<void> _pickImage({
+    required String title,
+    required double aspectRatio,
+    required int outputWidth,
     required ValueChanged<String> onPicked,
     required double maxWidth,
     required double maxHeight,
@@ -109,7 +119,18 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
         imageQuality: 88,
       );
       if (!mounted || picked == null) return;
-      onPicked(picked.path);
+      final cropped = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+          builder: (_) => ProfileCropPage(
+            imagePath: picked.path,
+            title: title,
+            aspectRatio: aspectRatio,
+            outputWidth: outputWidth,
+          ),
+        ),
+      );
+      if (!mounted || cropped == null) return;
+      onPicked(cropped);
     } on Exception {
       if (mounted) showAppToast(context, '无法从图库选择图片，请重试。');
     } finally {
