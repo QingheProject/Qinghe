@@ -24,11 +24,13 @@ class SchoolPickerPage extends StatefulWidget {
 }
 
 class _SchoolPickerPageState extends State<SchoolPickerPage> {
-  static const _headerHeight = 30.0;
+  static const _headerHeight = 28.0;
   static const _rowHeight = 52.0;
+  static const _groupGap = 16.0;
 
   final _search = TextEditingController();
   final _scroll = ScrollController();
+  String? _activeLetter;
 
   @override
   void dispose() {
@@ -72,21 +74,39 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
     var top = 0.0;
     for (final entry in groups.entries) {
       offsets[entry.key] = top;
-      top += _headerHeight + entry.value.length * _rowHeight;
+      top += _headerHeight + entry.value.length * _rowHeight + _groupGap;
     }
     return offsets;
   }
 
-  void _jumpTo(String letter) {
+  void _jumpTo(String letter, {required bool animate}) {
     final offsets = _offsets(_groups);
     final target = offsets[letter];
     if (target == null || !_scroll.hasClients) return;
     final max = _scroll.position.maxScrollExtent;
-    _scroll.animateTo(
-      target.clamp(0.0, max),
-      duration: AppMotion.of(context, const Duration(milliseconds: 240)),
-      curve: AppMotion.emphasized,
-    );
+    final offset = target.clamp(0.0, max).toDouble();
+    if (animate) {
+      _scroll.animateTo(
+        offset,
+        duration: AppMotion.of(context, const Duration(milliseconds: 240)),
+        curve: AppMotion.emphasized,
+      );
+    } else {
+      _scroll.jumpTo(offset);
+    }
+  }
+
+  void _selectLetter(String letter, bool dragging) {
+    if (_activeLetter != letter) {
+      setState(() => _activeLetter = letter);
+    }
+    _jumpTo(letter, animate: !dragging);
+  }
+
+  void _endLetterSelection() {
+    if (_activeLetter != null) {
+      setState(() => _activeLetter = null);
+    }
   }
 
   /// 手动填写列表之外的学校。
@@ -123,7 +143,7 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
                   key: const ValueKey('school-search-field'),
                   controller: _search,
                   textInputAction: TextInputAction.search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _activeLetter = null),
                   style: text.bodyMedium,
                   decoration: InputDecoration(
                     hintText: '搜索学校名称或首字母',
@@ -136,7 +156,10 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
                         ? null
                         : IconButton(
                             tooltip: '清空搜索',
-                            onPressed: () => setState(_search.clear),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _activeLetter = null;
+                            }),
                             icon: const Icon(AppIcons.close, size: 18),
                           ),
                     isDense: true,
@@ -152,43 +175,51 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
                       )
                     : Stack(
                         children: [
-                          ListView.builder(
+                          ListView(
                             key: const ValueKey('school-list'),
                             controller: _scroll,
-                            padding: const EdgeInsets.only(right: 26),
-                            itemCount:
-                                groups.length * 1 +
-                                groups.values.fold<int>(
-                                  0,
-                                  (sum, list) => sum + list.length,
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpace.xl,
+                              0,
+                              32,
+                              AppSpace.xl,
+                            ),
+                            children: [
+                              for (final entry in groups.entries) ...[
+                                _LetterHeader(
+                                  letter: entry.key,
+                                  height: _headerHeight,
                                 ),
-                            itemBuilder: (context, index) {
-                              var cursor = 0;
-                              for (final entry in groups.entries) {
-                                if (index == cursor) {
-                                  return _LetterHeader(
-                                    letter: entry.key,
-                                    count: entry.value.length,
-                                    height: _headerHeight,
-                                  );
-                                }
-                                cursor++;
-                                for (final source in entry.value) {
-                                  if (index == cursor) {
-                                    return SizedBox(
-                                      height: _rowHeight,
-                                      child: _SchoolRow(
-                                        source: source,
-                                        selected: source.school == selected,
-                                        onTap: () => _pick(source.school),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colors.surface,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.lg,
                                       ),
-                                    );
-                                  }
-                                  cursor++;
-                                }
-                              }
-                              return const SizedBox.shrink();
-                            },
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        for (final source in entry.value)
+                                          SizedBox(
+                                            height: _rowHeight,
+                                            child: _SchoolRow(
+                                              source: source,
+                                              selected:
+                                                  source.school == selected,
+                                              onTap: () => _pick(source.school),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: _groupGap),
+                              ],
+                            ],
                           ),
                           Positioned(
                             top: 0,
@@ -196,9 +227,38 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
                             right: 0,
                             child: _LetterIndex(
                               letters: letters,
-                              onSelected: _jumpTo,
+                              activeLetter: _activeLetter,
+                              onSelected: _selectLetter,
+                              onEnd: _endLetterSelection,
                             ),
                           ),
+                          if (_activeLetter != null)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Align(
+                                  alignment: Alignment.center,
+                                  child: Container(
+                                    key: const ValueKey('school-active-letter'),
+                                    width: 56,
+                                    height: 56,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: colors.ink.withValues(alpha: 0.86),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _activeLetter!,
+                                      style: text.titleLarge?.copyWith(
+                                        color: colors.canvas,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
               ),
@@ -227,30 +287,28 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
 }
 
 class _LetterHeader extends StatelessWidget {
-  const _LetterHeader({
-    required this.letter,
-    required this.count,
-    required this.height,
-  });
+  const _LetterHeader({required this.letter, required this.height});
 
   final String letter;
-  final int count;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
+    return SizedBox(
       key: ValueKey('school-letter-$letter'),
       height: height,
-      alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.only(left: 20),
-      color: colors.canvas,
-      child: Text(
-        letter,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colors.inkFaint,
-          letterSpacing: 1,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            letter,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: colors.inkFaint,
+              letterSpacing: 1,
+            ),
+          ),
         ),
       ),
     );
@@ -272,38 +330,32 @@ class _SchoolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Pressable(
-        key: ValueKey('school-${source.school}'),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        color: selected ? colors.accentSoft : Colors.transparent,
-        selected: selected,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.sm,
-            vertical: AppSpace.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  source.school,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Pressable(
+      key: ValueKey('school-${source.school}'),
+      color: selected ? colors.accentSoft : Colors.transparent,
+      pressedColor: context.buttonSurface,
+      selected: selected,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                source.school,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodyMedium?.copyWith(
+                  color: selected ? colors.accent : colors.ink,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
-              if (selected)
-                Icon(AppIcons.check, size: 18, color: colors.accent)
-              else
-                Icon(AppIcons.chevronRight, size: 16, color: colors.inkFaint),
-            ],
-          ),
+            ),
+            if (selected)
+              Icon(AppIcons.check, size: 18, color: colors.accent)
+            else
+              Icon(AppIcons.chevronRight, size: 16, color: colors.inkFaint),
+          ],
         ),
       ),
     );
@@ -311,56 +363,105 @@ class _SchoolRow extends StatelessWidget {
 }
 
 class _LetterIndex extends StatelessWidget {
-  const _LetterIndex({required this.letters, required this.onSelected});
+  static const _maxItemHeight = 20.0;
+
+  const _LetterIndex({
+    required this.letters,
+    required this.activeLetter,
+    required this.onSelected,
+    required this.onEnd,
+  });
 
   final List<String> letters;
-  final ValueChanged<String> onSelected;
+  final String? activeLetter;
+  final void Function(String letter, bool dragging) onSelected;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (letters.length < 2) return const SizedBox.shrink();
+    return SizedBox(
+      width: 32,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemHeight = (constraints.maxHeight / letters.length)
+              .clamp(0.0, _maxItemHeight)
+              .toDouble();
+          final totalHeight = itemHeight * letters.length;
+          final topInset = ((constraints.maxHeight - totalHeight) / 2)
+              .clamp(0.0, double.infinity)
+              .toDouble();
+          String letterAt(Offset position) {
+            final local = position.dy - topInset;
+            return letters[(local / itemHeight).floor().clamp(
+              0,
+              letters.length - 1,
+            )];
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) =>
+                onSelected(letterAt(details.localPosition), false),
+            onTapUp: (_) => onEnd(),
+            onTapCancel: onEnd,
+            onVerticalDragStart: (details) =>
+                onSelected(letterAt(details.localPosition), true),
+            onVerticalDragUpdate: (details) =>
+                onSelected(letterAt(details.localPosition), true),
+            onVerticalDragEnd: (_) => onEnd(),
+            onVerticalDragCancel: onEnd,
+            child: SizedBox(
+              width: 32,
+              height: constraints.maxHeight,
+              child: Align(
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final letter in letters)
+                      _LetterItem(
+                        key: ValueKey('school-index-letter-$letter'),
+                        height: itemHeight,
+                        letter: letter,
+                        active: letter == activeLetter,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LetterItem extends StatelessWidget {
+  const _LetterItem({
+    required this.height,
+    required this.letter,
+    required this.active,
+    super.key,
+  });
+
+  final double height;
+  final String letter;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    if (letters.length < 2) return const SizedBox.shrink();
-    return Container(
-      width: 26,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final itemHeight = constraints.maxHeight / letters.length;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) => onSelected(
-              letters[(details.localPosition.dy / itemHeight).floor().clamp(
-                0,
-                letters.length - 1,
-              )],
-            ),
-            onVerticalDragUpdate: (details) => onSelected(
-              letters[(details.localPosition.dy / itemHeight).floor().clamp(
-                0,
-                letters.length - 1,
-              )],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final letter in letters)
-                  SizedBox(
-                    height: itemHeight,
-                    child: Center(
-                      child: Text(
-                        letter,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colors.inkMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
+    return SizedBox(
+      height: height,
+      child: Center(
+        child: Text(
+          letter,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: active ? colors.accent : colors.inkMuted,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
