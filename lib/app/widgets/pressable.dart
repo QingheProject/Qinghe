@@ -88,8 +88,8 @@ class _PressableState extends State<Pressable> {
         duration: AppMotion.of(
           context,
           pressed
-              ? const Duration(milliseconds: 120)
-              : const Duration(milliseconds: 260),
+              ? const Duration(milliseconds: 200)
+              : const Duration(milliseconds: 320),
         ),
         curve: Curves.easeOutCubic,
         builder: (context, color, child) => DecoratedBox(

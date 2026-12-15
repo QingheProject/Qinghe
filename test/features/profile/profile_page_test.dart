@@ -129,9 +129,9 @@ void main() {
     final idleColor = saveColor();
     final gesture = await tester.startGesture(tester.getCenter(save));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 40));
     expect(saveColor(), idleColor);
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 80));
     await tester.pump();
     expect(saveColor(), isNot(idleColor));
     await gesture.up();
@@ -214,18 +214,18 @@ void main() {
     expect(background().withValues(alpha: 1), AppColors.light.surfaceMuted);
     final quick = await tester.startGesture(tester.getCenter(pressable));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 40));
     await quick.cancel();
     await tester.pumpAndSettle();
     expect(background().a, 0);
 
     final gesture = await tester.startGesture(tester.getCenter(pressable));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 40));
     expect(background().a, 0);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 240));
     expect(background(), AppColors.light.surfaceMuted);
     expect(
       find.descendant(of: row, matching: find.byType(AnimatedScale)),
@@ -259,13 +259,13 @@ void main() {
 
     final gesture = await tester.startGesture(rect.center);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 40));
     expect(await pixelAt(tester, boundary, point), idle);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     final midway = await pixelAt(tester, boundary, point);
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 400));
     final full = await pixelAt(tester, boundary, point);
 
     expect(midway, isNot(idle));

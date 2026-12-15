@@ -206,7 +206,8 @@ class AppListGroup extends StatelessWidget {
             child: Column(
               children: [
                 for (var index = 0; index < children.length; index++) ...[
-                  if (index > 0) const Divider(height: 1, indent: 52),
+                  if (index > 0)
+                    const Divider(height: 1, indent: 52, endIndent: 16),
                   children[index],
                 ],
               ],

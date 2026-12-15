@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -1066,7 +1066,7 @@ class _TimeAlignmentSelector extends StatelessWidget {
             ],
           ),
         ),
-        const Divider(height: 1, indent: 16),
+        const Divider(height: 1, indent: 16, endIndent: 16),
       ],
     );
   }
@@ -1148,7 +1148,7 @@ class _RailTextLayoutSelector extends StatelessWidget {
             ],
           ),
         ),
-        const Divider(height: 1, indent: 16),
+        const Divider(height: 1, indent: 16, endIndent: 16),
       ],
     );
   }
@@ -1235,7 +1235,7 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
                     onChanged: (value) => setState(() => _duration = value),
                   ),
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, indent: 16, endIndent: 16),
                 for (final (index, controller) in _controllers.indexed)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpace.md),
@@ -1380,7 +1380,7 @@ class _SliderSetting extends StatelessWidget {
             ),
           ),
         ),
-        const Divider(height: 1, indent: 16),
+        const Divider(height: 1, indent: 16, endIndent: 16),
       ],
     );
   }
@@ -1516,7 +1516,7 @@ class _SwitchSetting extends StatelessWidget {
           ),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         ),
-        if (showDivider) const Divider(height: 1, indent: 16),
+        if (showDivider) const Divider(height: 1, indent: 16, endIndent: 16),
       ],
     );
   }

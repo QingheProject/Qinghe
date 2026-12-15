@@ -6,7 +6,7 @@ abstract final class AppMotion {
   static const medium = Duration(milliseconds: 280);
 
   /// 按住多久后才显示按压底色，避免轻触和滚动时闪一下。
-  static const pressDelay = Duration(milliseconds: 160);
+  static const pressDelay = Duration(milliseconds: 80);
   // 各档统一为常规速度，既有调用共用同一时长。
   static const fast = medium;
   static const slow = medium;

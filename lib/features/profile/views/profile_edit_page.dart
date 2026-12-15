@@ -407,7 +407,7 @@ class _ProfileSaveActionState extends State<_ProfileSaveAction> {
               child: AnimatedDefaultTextStyle(
                 duration: AppMotion.of(
                   context,
-                  const Duration(milliseconds: 90),
+                  const Duration(milliseconds: 200),
                 ),
                 style: (text.labelLarge ?? const TextStyle()).copyWith(
                   color: color,
