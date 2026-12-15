@@ -194,10 +194,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       title: '编辑个人信息',
       scrollKey: const ValueKey('profile-edit-scroll'),
       actions: [
-        TextButton(
+        _ProfileSaveAction(
           key: const ValueKey('profile-save'),
-          onPressed: _saving ? null : _save,
-          child: const Text('保存'),
+          saving: _saving,
+          onPressed: _save,
         ),
       ],
       children: [
@@ -319,6 +319,73 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 顶栏文字保存按钮：按下只改变文字颜色，不绘制背景或水波纹。
+class _ProfileSaveAction extends StatefulWidget {
+  const _ProfileSaveAction({
+    required this.saving,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool saving;
+  final VoidCallback onPressed;
+
+  @override
+  State<_ProfileSaveAction> createState() => _ProfileSaveActionState();
+}
+
+class _ProfileSaveActionState extends State<_ProfileSaveAction> {
+  bool _pressed = false;
+
+  bool get _enabled => !widget.saving;
+
+  void _setPressed(bool value) {
+    if (!_enabled || _pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final color = !_enabled
+        ? colors.inkFaint
+        : _pressed
+        ? colors.accent.withValues(alpha: 0.55)
+        : colors.accent;
+    return Semantics(
+      button: true,
+      enabled: _enabled,
+      child: Listener(
+        onPointerDown: _enabled ? (_) => _setPressed(true) : null,
+        onPointerUp: _enabled ? (_) => _setPressed(false) : null,
+        onPointerCancel: _enabled ? (_) => _setPressed(false) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _enabled ? widget.onPressed : null,
+          onTapCancel: _enabled ? () => _setPressed(false) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            child: Center(
+              child: AnimatedDefaultTextStyle(
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 90),
+                ),
+                style: (text.labelLarge ?? const TextStyle()).copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+                child: const Text('保存'),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

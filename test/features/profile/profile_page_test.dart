@@ -91,7 +91,21 @@ void main() {
       find.descendant(of: find.byType(AppBar), matching: save),
       findsOneWidget,
     );
-    await tester.tap(save);
+    expect(
+      find.descendant(of: save, matching: find.byType(InkWell)),
+      findsNothing,
+    );
+    final saveText = find.descendant(
+      of: save,
+      matching: find.byType(AnimatedDefaultTextStyle),
+    );
+    Color saveColor() =>
+        tester.widget<AnimatedDefaultTextStyle>(saveText.first).style.color!;
+    final idleColor = saveColor();
+    final gesture = await tester.startGesture(tester.getCenter(save));
+    await tester.pump();
+    expect(saveColor(), isNot(idleColor));
+    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(find.text('编辑个人信息'), findsNothing);
