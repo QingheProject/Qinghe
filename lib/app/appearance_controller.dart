@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppearanceThemeMode { system, light, dark }
@@ -210,6 +211,9 @@ class AppearanceController extends GetxService {
       preferences.getString(_scheduleRailTextLayoutKey),
       ScheduleRailTextLayout.periodFirst,
     );
+    // 提前算好两套主题，切换深浅色时只替换 Theme 对象，不再临时构建 ThemeData。
+    AppTheme.lightFor(accentTone.value);
+    AppTheme.darkFor(accentTone.value);
   }
 
   Future<void> setThemeMode(AppearanceThemeMode value) async {

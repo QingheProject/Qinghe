@@ -5,14 +5,20 @@ import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 
 abstract final class AppTheme {
+  static final _cache = <(AppAccentTone, Brightness), ThemeData>{};
+
   static final light = lightFor(AppAccentTone.qinghe);
   static final dark = darkFor(AppAccentTone.qinghe);
 
-  static ThemeData lightFor(AppAccentTone tone) =>
-      _build(AppColors.lightFor(tone), Brightness.light);
+  static ThemeData lightFor(AppAccentTone tone) => _cache.putIfAbsent((
+    tone,
+    Brightness.light,
+  ), () => _build(AppColors.lightFor(tone), Brightness.light));
 
-  static ThemeData darkFor(AppAccentTone tone) =>
-      _build(AppColors.darkFor(tone), Brightness.dark);
+  static ThemeData darkFor(AppAccentTone tone) => _cache.putIfAbsent((
+    tone,
+    Brightness.dark,
+  ), () => _build(AppColors.darkFor(tone), Brightness.dark));
 
   static ThemeData _build(AppColors colors, Brightness brightness) {
     final scheme = ColorScheme(

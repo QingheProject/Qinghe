@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
@@ -5,6 +6,8 @@ import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
+import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -33,11 +36,23 @@ void main() {
     final pressable = tester.widget<Pressable>(darkOption);
     expect(pressable.pressedColor, isNotNull);
     await tester.tap(darkOption);
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(
       Get.find<AppearanceController>().themeMode.value,
       AppearanceThemeMode.dark,
     );
+    expect(
+      Theme.of(tester.element(find.text('主题'))).brightness,
+      Brightness.dark,
+    );
+    expect(
+      identical(
+        AppTheme.lightFor(AppAccentTone.qinghe),
+        AppTheme.lightFor(AppAccentTone.qinghe),
+      ),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

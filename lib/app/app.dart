@@ -28,30 +28,46 @@ class _QingheAppState extends State<QingheApp> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => GetMaterialApp(
-        title: '青禾',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightFor(_appearance.accentTone.value),
-        darkTheme: AppTheme.darkFor(_appearance.accentTone.value),
-        themeMode: _appearance.themeMode.value.materialMode,
-        initialBinding: _binding,
-        initialRoute: AppRoutes.splash,
-        getPages: AppPages.routes,
-        builder: (context, child) {
-          final dark = Theme.of(context).brightness == Brightness.dark;
+    return GetMaterialApp(
+      title: '青禾',
+      debugShowCheckedModeBanner: false,
+      // 根 MaterialApp 使用固定主题，真正的明暗切换由 builder 里的 Theme 承担，
+      // 避免触发 MaterialApp 自带的 200ms 全局主题补间，造成切换掉帧。
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.light,
+      initialBinding: _binding,
+      initialRoute: AppRoutes.splash,
+      getPages: AppPages.routes,
+      builder: (context, child) {
+        return Obx(() {
+          final mode = _appearance.themeMode.value;
+          final tone = _appearance.accentTone.value;
+          final platformDark =
+              MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+          final dark = switch (mode) {
+            AppearanceThemeMode.dark => true,
+            AppearanceThemeMode.light => false,
+            AppearanceThemeMode.system => platformDark,
+          };
+          final theme = dark ? AppTheme.darkFor(tone) : AppTheme.lightFor(tone);
           final overlay = dark
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark;
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: overlay.copyWith(
               statusBarColor: Colors.transparent,
-              systemNavigationBarColor: Theme.of(context).colorScheme.surface,
+              systemNavigationBarColor: theme.colorScheme.surface,
             ),
-            child: DesktopWindowFrame(child: child ?? const SizedBox.shrink()),
+            child: Theme(
+              data: theme,
+              child: DesktopWindowFrame(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           );
-        },
-      ),
+        });
+      },
     );
   }
 }
