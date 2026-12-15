@@ -8,7 +8,9 @@ import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_button.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
-import 'package:qinghe_app/app/widgets/pressable.dart';
+import 'package:qinghe_app/features/profile/widgets/profile_option_sheet.dart';
+import 'package:qinghe_app/features/profile/widgets/profile_options.dart';
+import 'package:qinghe_app/features/profile/widgets/profile_selector_field.dart';
 import 'package:qinghe_app/features/timetable_setup/widgets/setup_page.dart';
 
 class StudentProfilePage extends StatefulWidget {
@@ -23,14 +25,14 @@ class StudentProfilePage extends StatefulWidget {
 class _StudentProfilePageState extends State<StudentProfilePage> {
   final _profile = Get.find<StudentProfileController>();
   late String _school = _profile.school;
+  late String _grade = _profile.grade;
+  late String _major = _profile.major;
   late final _nickname = TextEditingController(text: _profile.nickname);
-  late final _grade = TextEditingController(text: _profile.grade);
   bool _saving = false;
 
   @override
   void dispose() {
     _nickname.dispose();
-    _grade.dispose();
     super.dispose();
   }
 
@@ -42,6 +44,31 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     );
     if (!mounted || picked is! String) return;
     setState(() => _school = picked);
+  }
+
+  Future<void> _pickGrade() async {
+    final picked = await showProfileOptionSheet(
+      context: context,
+      title: '选择年级',
+      options: ProfileOptions.grades,
+      selected: _grade,
+      keyPrefix: 'setup-grade-option',
+      note: '大五仅五年制专业可选。',
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _grade = picked);
+  }
+
+  Future<void> _pickMajor() async {
+    final picked = await showProfileOptionSheet(
+      context: context,
+      title: '选择专业',
+      options: ProfileOptions.majors,
+      selected: _major,
+      keyPrefix: 'setup-major-option',
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _major = picked);
   }
 
   void _next() {
@@ -58,7 +85,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       await _profile.save(
         school: _school.trim(),
         nickname: _nickname.text.trim(),
-        grade: _grade.text.trim(),
+        grade: _grade,
+        major: _major,
       );
       if (mounted) _next();
     } on Exception {
@@ -98,64 +126,37 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
             children: [
               AppFieldLabel(
                 label: '学校',
-                child: Pressable(
+                child: ProfileSelectorField(
                   key: const ValueKey('setup-school'),
-                  color: colors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  semanticLabel: school.isEmpty ? '选择学校' : '已选学校 $school，点击更换',
+                  icon: AppIcons.school,
+                  label: '学校',
+                  value: school,
+                  placeholder: '选择学校',
                   onTap: _saving ? null : _pickSchool,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.md,
-                        vertical: AppSpace.sm,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            AppIcons.school,
-                            size: 20,
-                            color: colors.inkMuted,
-                          ),
-                          const SizedBox(width: AppSpace.md),
-                          Expanded(
-                            child: Text(
-                              school.isEmpty ? '选择学校' : school,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodyMedium?.copyWith(
-                                color: school.isEmpty
-                                    ? colors.inkMuted
-                                    : colors.ink,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            AppIcons.chevronRight,
-                            size: 16,
-                            color: colors.inkFaint,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(height: AppSpace.lg),
               AppFieldLabel(
                 label: '年级（选填）',
-                child: TextField(
+                child: ProfileSelectorField(
                   key: const ValueKey('setup-grade'),
-                  controller: _grade,
-                  maxLength: 16,
-                  style: text.bodyMedium,
-                  decoration: InputDecoration(
-                    hintText: '例如：2024级 / 大二',
-                    prefixIcon: const Icon(AppIcons.calendarCheck, size: 20),
-                    prefixIconColor: colors.inkMuted,
-                    counterText: '',
-                  ),
+                  icon: AppIcons.calendarCheck,
+                  label: '年级',
+                  value: _grade,
+                  placeholder: '选择年级',
+                  onTap: _saving ? null : _pickGrade,
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              AppFieldLabel(
+                label: '专业（选填）',
+                child: ProfileSelectorField(
+                  key: const ValueKey('setup-major'),
+                  icon: AppIcons.book,
+                  label: '专业',
+                  value: _major,
+                  placeholder: '选择专业',
+                  onTap: _saving ? null : _pickMajor,
                 ),
               ),
               const SizedBox(height: AppSpace.lg),

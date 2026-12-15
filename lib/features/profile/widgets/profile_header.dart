@@ -11,8 +11,7 @@ class ProfileHeader extends StatelessWidget {
     required this.nickname,
     required this.school,
     required this.grade,
-    required this.avatarIcon,
-    required this.avatarColor,
+    required this.major,
     required this.backgroundIndex,
     this.avatarImagePath = '',
     this.backgroundImagePath = '',
@@ -23,8 +22,7 @@ class ProfileHeader extends StatelessWidget {
   final String nickname;
   final String school;
   final String grade;
-  final int avatarIcon;
-  final int avatarColor;
+  final String major;
   final int backgroundIndex;
   final String avatarImagePath;
   final String backgroundImagePath;
@@ -36,6 +34,7 @@ class ProfileHeader extends StatelessWidget {
     final name = nickname.trim();
     final schoolText = school.trim();
     final gradeText = grade.trim();
+    final majorText = major.trim();
     final radius = BorderRadius.circular(AppRadius.xl);
 
     return Pressable(
@@ -46,7 +45,8 @@ class ProfileHeader extends StatelessWidget {
           '个人信息，'
           '${name.isEmpty ? '未填写昵称' : name}，'
           '学校${schoolText.isEmpty ? '未填写' : schoolText}，'
-          '年级${gradeText.isEmpty ? '未填写' : gradeText}，点击编辑',
+          '年级${gradeText.isEmpty ? '未填写' : gradeText}，'
+          '专业${majorText.isEmpty ? '未填写' : majorText}，点击编辑',
       child: ClipRRect(
         borderRadius: radius,
         child: Stack(
@@ -125,8 +125,6 @@ class ProfileHeader extends StatelessWidget {
                   Row(
                     children: [
                       StudentAvatar(
-                        iconIndex: avatarIcon,
-                        colorIndex: avatarColor,
                         imagePath: avatarImagePath,
                         size: 66,
                         outlineColor: Colors.white.withValues(alpha: 0.7),
@@ -159,6 +157,12 @@ class ProfileHeader extends StatelessWidget {
                               icon: AppIcons.calendarCheck,
                               label: gradeText.isEmpty ? '未填写年级' : gradeText,
                               filled: gradeText.isNotEmpty,
+                            ),
+                            const SizedBox(height: 4),
+                            _MetaLine(
+                              icon: AppIcons.book,
+                              label: majorText.isEmpty ? '未填写专业' : majorText,
+                              filled: majorText.isNotEmpty,
                             ),
                           ],
                         ),

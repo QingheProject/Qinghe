@@ -3,12 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class StudentProfileController extends GetxService {
   static const _key = 'student_profile_v1';
-  static const _avatarKey = 'student_profile_avatar_v1';
   static const _backgroundKey = 'student_profile_background_v1';
   static const _avatarImageKey = 'student_profile_avatar_image_v1';
   static const _backgroundImageKey = 'student_profile_background_image_v1';
-  final _profile = const (school: '', nickname: '', grade: '').obs;
-  final _avatar = const (icon: 0, color: 0).obs;
+  final _profile = const (school: '', nickname: '', grade: '', major: '').obs;
   final _background = 0.obs;
   final _avatarImage = ''.obs;
   final _backgroundImage = ''.obs;
@@ -16,12 +14,7 @@ class StudentProfileController extends GetxService {
   String get school => _profile.value.school;
   String get nickname => _profile.value.nickname;
   String get grade => _profile.value.grade;
-
-  /// 头像图形索引，对应 `AppIcons.avatarChoices`。
-  int get avatarIcon => _avatar.value.icon;
-
-  /// 头像底色索引，对应课程色板。
-  int get avatarColor => _avatar.value.color;
+  String get major => _profile.value.major;
 
   /// 个人主页背景图索引，对应 `ProfileCover.assets`。
   int get backgroundIndex => _background.value;
@@ -40,15 +33,8 @@ class StudentProfileController extends GetxService {
         school: fields[0],
         nickname: fields[1],
         grade: fields.length >= 3 ? fields[2] : '',
+        major: fields.length >= 4 ? fields[3] : '',
       );
-    }
-    final avatar = preferences.getStringList(_avatarKey);
-    if (avatar != null && avatar.length == 2) {
-      final icon = int.tryParse(avatar[0]);
-      final color = int.tryParse(avatar[1]);
-      if (icon != null && color != null && icon >= 0 && color >= 0) {
-        _avatar.value = (icon: icon, color: color);
-      }
     }
     final background = preferences.getInt(_backgroundKey);
     if (background != null && background >= 0) {
@@ -62,26 +48,24 @@ class StudentProfileController extends GetxService {
     required String school,
     required String nickname,
     String? grade,
+    String? major,
   }) async {
     final preferences = await SharedPreferences.getInstance();
     final nextGrade = grade ?? _profile.value.grade;
+    final nextMajor = major ?? _profile.value.major;
     final saved = await preferences.setStringList(_key, [
       school,
       nickname,
       nextGrade,
+      nextMajor,
     ]);
     if (!saved) throw const FormatException('个人信息保存失败，请重试。');
-    _profile.value = (school: school, nickname: nickname, grade: nextGrade);
-  }
-
-  Future<void> saveAvatar({required int icon, required int color}) async {
-    final preferences = await SharedPreferences.getInstance();
-    final saved = await preferences.setStringList(_avatarKey, [
-      '$icon',
-      '$color',
-    ]);
-    if (!saved) throw const FormatException('头像保存失败，请重试。');
-    _avatar.value = (icon: icon, color: color);
+    _profile.value = (
+      school: school,
+      nickname: nickname,
+      grade: nextGrade,
+      major: nextMajor,
+    );
   }
 
   Future<void> saveBackground(int index) async {

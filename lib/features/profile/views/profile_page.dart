@@ -7,7 +7,6 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
-import 'package:qinghe_app/features/profile/widgets/profile_editor_sheet.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_header.dart';
 import 'package:qinghe_app/features/profile/widgets/semester_progress_card.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
@@ -21,7 +20,7 @@ class ProfilePage extends StatelessWidget {
     final profile = Get.find<StudentProfileController>();
 
     Future<void> editProfile() async {
-      final saved = await showProfileEditorSheet(context);
+      final saved = await Get.toNamed<Object?>(AppRoutes.profileEdit);
       if (saved == true && context.mounted) {
         showAppToast(context, '个人信息已更新');
       }
@@ -46,8 +45,7 @@ class ProfilePage extends StatelessWidget {
                 nickname: profile.nickname,
                 school: profile.school,
                 grade: profile.grade,
-                avatarIcon: profile.avatarIcon,
-                avatarColor: profile.avatarColor,
+                major: profile.major,
                 backgroundIndex: profile.backgroundIndex,
                 avatarImagePath: profile.avatarImagePath,
                 backgroundImagePath: profile.backgroundImagePath,

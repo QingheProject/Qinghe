@@ -6,11 +6,9 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 个人头像：支持内置图形头像与从图库选择的自定义图片。
+/// 圆形个人头像：默认使用单一头像图形，也可以显示从图库选择的图片。
 class StudentAvatar extends StatelessWidget {
   const StudentAvatar({
-    required this.iconIndex,
-    required this.colorIndex,
     this.imagePath = '',
     this.size = 56,
     this.onTap,
@@ -20,8 +18,6 @@ class StudentAvatar extends StatelessWidget {
     super.key,
   });
 
-  final int iconIndex;
-  final int colorIndex;
   final String imagePath;
   final double size;
   final VoidCallback? onTap;
@@ -33,24 +29,12 @@ class StudentAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final tones = CoursePalette.colors(CourseColorScheme.qinghe);
-    final base = tones[colorIndex % tones.length];
-    final background = Color.alphaBlend(
-      base.withValues(alpha: dark ? 0.34 : 0.20),
-      context.colors.surface,
-    );
-    final foreground = dark
-        ? Color.lerp(base, Colors.white, 0.48)!
-        : Color.lerp(base, Colors.black, 0.16)!;
-    final radius = BorderRadius.circular(size * 0.34);
-    final icon =
-        AppIcons.avatarChoices[iconIndex % AppIcons.avatarChoices.length];
+    final colors = context.colors;
+    final radius = BorderRadius.circular(size / 2);
     final border = Border.all(
-      color: outlineColor ?? foreground.withValues(alpha: 0.18),
+      color: outlineColor ?? colors.line,
       width: outlineColor == null ? 1 : outlineWidth,
     );
-
     final iconBody = Center(
       child: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.fast),
@@ -67,10 +51,10 @@ class StudentAvatar extends StatelessWidget {
           ),
         ),
         child: Icon(
-          icon,
-          key: ValueKey('$iconIndex-$colorIndex'),
-          size: size * 0.44,
-          color: foreground,
+          AppIcons.user,
+          key: const ValueKey('default-avatar'),
+          size: size * 0.46,
+          color: colors.accent,
         ),
       ),
     );
@@ -80,7 +64,7 @@ class StudentAvatar extends StatelessWidget {
       curve: AppMotion.emphasized,
       width: size,
       height: size,
-      decoration: BoxDecoration(color: background, borderRadius: radius),
+      decoration: BoxDecoration(color: colors.accentSoft, borderRadius: radius),
       foregroundDecoration: BoxDecoration(borderRadius: radius, border: border),
       child: ClipRRect(
         borderRadius: radius,

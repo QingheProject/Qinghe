@@ -12,14 +12,13 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
-      'student_profile_v1': ['西南科技大学', '小禾', '2024级'],
-      'student_profile_avatar_v1': ['3', '4'],
+      'student_profile_v1': ['西南科技大学', '小禾', '大二', '软件工程'],
       'student_profile_background_v1': 1,
     }),
   );
   tearDown(Get.reset);
 
-  testWidgets('我的页展示头像、背景图、个人资料、学校和年级，并可修改', (tester) async {
+  testWidgets('我的页展示圆形头像、背景图、个人资料和学校、年级、专业，并可修改', (tester) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = const Size(430, 1200);
@@ -31,6 +30,18 @@ void main() {
 
     expect(find.byKey(const ValueKey('profile-card')), findsOneWidget);
     expect(find.byType(StudentAvatar), findsOneWidget);
+    final avatarBox = tester.widget<AnimatedContainer>(
+      find
+          .descendant(
+            of: find.byType(StudentAvatar),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
+    );
+    expect(
+      (avatarBox.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(33),
+    );
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -42,7 +53,8 @@ void main() {
     );
     expect(find.text('小禾'), findsOneWidget);
     expect(find.text('西南科技大学'), findsOneWidget);
-    expect(find.text('2024级'), findsOneWidget);
+    expect(find.text('大二'), findsOneWidget);
+    expect(find.text('软件工程'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('profile-card')));
     await tester.pumpAndSettle();
@@ -52,40 +64,55 @@ void main() {
       find.byKey(const ValueKey('profile-name-field')),
       '小满',
     );
-    final gradeField = find.byKey(const ValueKey('profile-grade-field'));
-    await tester.ensureVisible(gradeField);
+    await tester.tap(find.byKey(const ValueKey('profile-grade-field')));
     await tester.pumpAndSettle();
-    await tester.enterText(gradeField, '2025级');
-    final iconChoice = find.byKey(const ValueKey('profile-avatar-icon-5'));
-    await tester.ensureVisible(iconChoice);
+    expect(find.text('选择年级'), findsOneWidget);
+    expect(find.text('大五'), findsOneWidget);
+    expect(find.text('研三'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('profile-grade-option-大三')));
     await tester.pumpAndSettle();
-    await tester.tap(iconChoice);
+
+    await tester.tap(find.byKey(const ValueKey('profile-major-field')));
+    await tester.pumpAndSettle();
+    expect(find.text('选择专业'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('profile-major-option-计算机科学与技术')),
+    );
+    await tester.pumpAndSettle();
+
     final backgroundChoice = find.byKey(const ValueKey('profile-background-2'));
     await tester.ensureVisible(backgroundChoice);
     await tester.pumpAndSettle();
     await tester.tap(backgroundChoice);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('profile-save')));
+    final save = find.byKey(const ValueKey('profile-save'));
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: save),
+      findsOneWidget,
+    );
+    await tester.tap(save);
     await tester.pumpAndSettle();
 
+    expect(find.text('编辑个人信息'), findsNothing);
     expect(find.text('小满'), findsOneWidget);
-    expect(find.text('2025级'), findsOneWidget);
+    expect(find.text('大三'), findsOneWidget);
+    expect(find.text('计算机科学与技术'), findsOneWidget);
     final profile = Get.find<StudentProfileController>();
     expect(profile.nickname, '小满');
-    expect(profile.grade, '2025级');
-    expect(profile.avatarIcon, 5);
+    expect(profile.grade, '大三');
+    expect(profile.major, '计算机科学与技术');
     expect(profile.backgroundIndex, 2);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('我的页可以显示图库头像与背景，编辑面板提供图库入口', (tester) async {
+  testWidgets('我的页显示图库头像与背景，编辑页提供头像裁剪入口', (tester) async {
     final imagePath = File(
       'assets/images/profile_cover_dawn.png',
     ).absolute.path;
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
-      'student_profile_v1': ['西南科技大学', '小禾', '2024级'],
+      'student_profile_v1': ['西南科技大学', '小禾', '大二', '软件工程'],
       'student_profile_avatar_image_v1': imagePath,
       'student_profile_background_image_v1': imagePath,
     });
@@ -110,10 +137,12 @@ void main() {
       find.byKey(const ValueKey('profile-avatar-gallery')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('profile-avatar-reset')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('profile-background-gallery')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('profile-avatar-icon-0')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

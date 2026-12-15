@@ -61,7 +61,7 @@ class AppFormPage extends StatelessWidget {
   const AppFormPage({
     required this.title,
     required this.children,
-    required this.footer,
+    this.footer,
     this.actions,
     this.scrollKey,
     super.key,
@@ -69,7 +69,7 @@ class AppFormPage extends StatelessWidget {
 
   final String title;
   final List<Widget> children;
-  final Widget footer;
+  final Widget? footer;
   final List<Widget>? actions;
   final Key? scrollKey;
 
@@ -88,16 +88,18 @@ class AppFormPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...children,
-                if (keyboardOpen) ...[
+                if (keyboardOpen && footer != null) ...[
                   const SizedBox(height: AppSpace.lg),
-                  footer,
+                  footer!,
                 ],
               ],
             ),
           ),
         ),
       ),
-      bottomNavigationBar: keyboardOpen ? null : AppPageFooter(child: footer),
+      bottomNavigationBar: keyboardOpen || footer == null
+          ? null
+          : AppPageFooter(child: footer!),
     );
   }
 }
