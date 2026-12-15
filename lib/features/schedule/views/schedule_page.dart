@@ -682,6 +682,7 @@ class _WeekTodoBadge extends StatelessWidget {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
     final allDone = items.every((item) => item.done);
+    final hasImportant = items.any((item) => item.important && !item.done);
     final foreground = allDone ? colors.inkMuted : colors.accent;
     return Center(
       child: Pressable(
@@ -702,7 +703,11 @@ class _WeekTodoBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                allDone ? AppIcons.check : AppIcons.todo,
+                allDone
+                    ? AppIcons.check
+                    : hasImportant
+                    ? AppIcons.flagFill
+                    : AppIcons.todo,
                 size: 11,
                 color: foreground,
               ),

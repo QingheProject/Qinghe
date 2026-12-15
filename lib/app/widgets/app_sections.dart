@@ -8,19 +8,30 @@ import 'package:qinghe_app/app/widgets/pressable.dart';
 
 /// 页面大标题。
 class AppPageHeader extends StatelessWidget {
-  const AppPageHeader({required this.title, this.trailing, super.key});
+  const AppPageHeader({
+    required this.title,
+    this.titleKey,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
+  final Key? titleKey;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title, style: Theme.of(context).textTheme.displaySmall),
+            child: Text(
+              title,
+              key: titleKey,
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
           ),
         ),
         ?trailing,

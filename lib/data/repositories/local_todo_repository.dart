@@ -13,7 +13,7 @@ class LocalTodoRepository {
   List<TodoItem> get items => List.unmodifiable(_items);
   RxList<TodoItem> get reactiveItems => _items;
 
-  /// 某一天的待办：未完成在前，再按时间与标题排序。
+  /// 某一天的待办：未完成在前，重要的靠前，再按时间与标题排序。
   List<TodoItem> on(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
     final result = <TodoItem>[
@@ -22,6 +22,7 @@ class LocalTodoRepository {
     ];
     result.sort((left, right) {
       if (left.done != right.done) return left.done ? 1 : -1;
+      if (left.important != right.important) return left.important ? -1 : 1;
       final byTime = left.time.compareTo(right.time);
       if (byTime != 0) return byTime;
       return left.title.compareTo(right.title);
@@ -62,6 +63,7 @@ class LocalTodoRepository {
     required String title,
     required DateTime date,
     String time = '',
+    bool important = false,
   }) async {
     final text = title.trim();
     if (text.isEmpty) return null;
@@ -71,6 +73,7 @@ class LocalTodoRepository {
       title: text,
       date: DateTime(date.year, date.month, date.day),
       time: time.trim(),
+      important: important,
     );
     _items.insert(0, item);
     await _persist();
@@ -81,6 +84,20 @@ class LocalTodoRepository {
     final index = _items.indexWhere((item) => item.id == id);
     if (index < 0) return;
     _items[index] = _items[index].copyWith(done: !_items[index].done);
+    await _persist();
+  }
+
+  Future<void> toggleImportant(String id) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    _items[index] = _items[index].copyWith(important: !_items[index].important);
+    await _persist();
+  }
+
+  /// 删除后撤销时恢复原始对象与创建顺序。
+  Future<void> restore(TodoItem item) async {
+    if (_items.any((existing) => existing.id == item.id)) return;
+    _items.insert(0, item);
     await _persist();
   }
 

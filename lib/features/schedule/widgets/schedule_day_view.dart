@@ -786,7 +786,11 @@ class _DayTodoStrip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
-                Icon(AppIcons.todo, size: 13, color: colors.accent),
+                Icon(
+                  first.important ? AppIcons.flagFill : AppIcons.todo,
+                  size: 13,
+                  color: colors.accent,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

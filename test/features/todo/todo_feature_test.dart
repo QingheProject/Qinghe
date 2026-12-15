@@ -66,7 +66,12 @@ void main() {
     final repo = LocalTodoRepository();
     await repo.load();
 
-    final added = await repo.add(title: '交作业', date: _today, time: '14:30');
+    final added = await repo.add(
+      title: '交作业',
+      date: _today,
+      time: '14:30',
+      important: true,
+    );
     expect(added, isNotNull);
     await repo.add(title: '复习', date: _today);
     expect(repo.on(_today), hasLength(2));
@@ -74,6 +79,7 @@ void main() {
       repo.on(_today).firstWhere((item) => item.time.isNotEmpty).time,
       '14:30',
     );
+    expect(repo.on(_today).first.important, isTrue);
 
     final reloaded = LocalTodoRepository();
     await reloaded.load();
@@ -81,6 +87,11 @@ void main() {
     final id = reloaded.items.first.id;
     await reloaded.toggle(id);
     expect(reloaded.items.firstWhere((item) => item.id == id).done, isTrue);
+    await reloaded.toggleImportant(id);
+    expect(
+      reloaded.items.firstWhere((item) => item.id == id).important,
+      isTrue,
+    );
     await reloaded.remove(id);
     expect(reloaded.items, hasLength(1));
   });
@@ -153,5 +164,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-scroll')), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-add-button')), findsOneWidget);
+    final overview = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('todo-overview-card')),
+    );
+    final decoration = overview.decoration as BoxDecoration;
+    expect(decoration.gradient, isNull);
+    expect(decoration.color, isNotNull);
+  });
+
+  testWidgets('待办页支持搜索筛选、重要标记与滑动删除撤销', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '准备课堂展示',
+    );
+    await tester.pump();
+    final importantToggle = find.byKey(const ValueKey('todo-important-toggle'));
+    await tester.ensureVisible(importantToggle);
+    await tester.pumpAndSettle();
+    await tester.tap(importantToggle);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+
+    final repo = Get.find<LocalTodoRepository>();
+    final id = repo.items.single.id;
+    expect(repo.items.single.important, isTrue);
+    expect(find.byKey(ValueKey('todo-important-$id')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('todo-search-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('todo-search-field')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-search-field')),
+      '不存在',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('没有找到相关待办'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-search-field')),
+      '课堂',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-tile-$id')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('todo-search-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('todo-filter-active')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-tile-$id')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('todo-filter-completed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-tile-$id')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('todo-filter-all')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('todo-toggle-$id')));
+    await tester.pumpAndSettle();
+    expect(repo.items.single.done, isTrue);
+    expect(
+      find.byKey(const ValueKey('todo-section-completed')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('todo-section-completed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-tile-$id')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('todo-section-completed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-tile-$id')), findsOneWidget);
+
+    final dismissible = find.byKey(ValueKey('todo-dismiss-$id'));
+    await tester.ensureVisible(dismissible);
+    await tester.pumpAndSettle();
+    await tester.drag(dismissible, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(repo.items, isEmpty);
+    expect(find.text('已删除「准备课堂展示」'), findsOneWidget);
+    await tester.tap(find.text('撤销'));
+    await tester.pumpAndSettle();
+    expect(repo.items.single.done, isTrue);
+  });
+
+  testWidgets('待办页与我的页大标题顶部对齐', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+    final profileTop = tester
+        .getTopLeft(find.byKey(const ValueKey('profile-page-title')))
+        .dy;
+
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+    final todoTop = tester
+        .getTopLeft(find.byKey(const ValueKey('todo-page-title')))
+        .dy;
+    expect(todoTop, closeTo(profileTop, 0.1));
   });
 }

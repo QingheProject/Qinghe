@@ -38,7 +38,10 @@ class ProfilePage extends StatelessWidget {
                 AppSpace.xs,
           ),
           children: [
-            const AppPageHeader(title: '我的'),
+            const AppPageHeader(
+              title: '我的',
+              titleKey: ValueKey('profile-page-title'),
+            ),
             const SizedBox(height: AppSpace.xl),
             Obx(
               () => ProfileHeader(

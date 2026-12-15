@@ -6,6 +6,7 @@ class TodoItem {
     required this.date,
     this.time = '',
     this.done = false,
+    this.important = false,
   });
 
   final String id;
@@ -13,16 +14,24 @@ class TodoItem {
   final DateTime date;
   final String time;
   final bool done;
+  final bool important;
 
   DateTime get day => DateTime(date.year, date.month, date.day);
 
-  TodoItem copyWith({String? title, DateTime? date, String? time, bool? done}) {
+  TodoItem copyWith({
+    String? title,
+    DateTime? date,
+    String? time,
+    bool? done,
+    bool? important,
+  }) {
     return TodoItem(
       id: id,
       title: title ?? this.title,
       date: date ?? this.date,
       time: time ?? this.time,
       done: done ?? this.done,
+      important: important ?? this.important,
     );
   }
 
@@ -32,6 +41,7 @@ class TodoItem {
     'date': _dateKey(date),
     'time': time,
     'done': done,
+    'important': important,
   };
 
   static TodoItem? fromJson(Object? raw) {
@@ -50,6 +60,7 @@ class TodoItem {
       date: DateTime(parsed.year, parsed.month, parsed.day),
       time: time is String ? time : '',
       done: raw['done'] == true,
+      important: raw['important'] == true,
     );
   }
 
