@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +11,7 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
@@ -192,10 +193,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       title: '编辑个人信息',
       scrollKey: const ValueKey('profile-edit-scroll'),
       actions: [
-        _ProfileSaveAction(
+        AppBarActionButton(
           key: const ValueKey('profile-save'),
-          saving: _saving,
-          onPressed: _save,
+          label: '保存',
+          onPressed: _saving ? null : _save,
         ),
       ],
       children: [
@@ -322,104 +323,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 }
 
 /// 顶栏文字保存按钮：按下只改变文字颜色，不绘制背景或水波纹。
-class _ProfileSaveAction extends StatefulWidget {
-  const _ProfileSaveAction({
-    required this.saving,
-    required this.onPressed,
-    super.key,
-  });
-
-  final bool saving;
-  final VoidCallback onPressed;
-
-  @override
-  State<_ProfileSaveAction> createState() => _ProfileSaveActionState();
-}
-
-class _ProfileSaveActionState extends State<_ProfileSaveAction> {
-  bool _pressed = false;
-  Timer? _pressTimer;
-  Offset? _downPosition;
-
-  bool get _enabled => !widget.saving;
-
-  void _setPressed(bool value) {
-    if (!_enabled || _pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  void _schedulePress(PointerDownEvent event) {
-    if (!_enabled) return;
-    _downPosition = event.position;
-    _pressTimer?.cancel();
-    _pressTimer = Timer(AppMotion.pressDelay, () {
-      if (!mounted || _downPosition == null) return;
-      _setPressed(true);
-    });
-  }
-
-  void _cancelPress() {
-    _pressTimer?.cancel();
-    _pressTimer = null;
-    _downPosition = null;
-    _setPressed(false);
-  }
-
-  void _onPointerMove(PointerMoveEvent event) {
-    final down = _downPosition;
-    if (down == null) return;
-    if ((event.position - down).distance > 12) _cancelPress();
-  }
-
-  @override
-  void dispose() {
-    _pressTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
-    final color = !_enabled
-        ? colors.inkFaint
-        : _pressed
-        ? colors.accent.withValues(alpha: 0.55)
-        : colors.accent;
-    return Semantics(
-      button: true,
-      enabled: _enabled,
-      child: Listener(
-        onPointerDown: _enabled ? _schedulePress : null,
-        onPointerMove: _enabled ? _onPointerMove : null,
-        onPointerUp: _enabled ? (_) => _cancelPress() : null,
-        onPointerCancel: _enabled ? (_) => _cancelPress() : null,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _enabled ? widget.onPressed : null,
-          onTapCancel: _enabled ? _cancelPress : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-            child: Center(
-              child: AnimatedDefaultTextStyle(
-                duration: AppMotion.of(
-                  context,
-                  const Duration(milliseconds: 200),
-                ),
-                style: (text.labelLarge ?? const TextStyle()).copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
-                child: const Text('保存'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _BackgroundChoice extends StatelessWidget {
   const _BackgroundChoice({
     required this.index,

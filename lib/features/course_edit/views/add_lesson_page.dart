@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
@@ -189,28 +189,19 @@ class _AddLessonPageState extends State<AddLessonPage> {
       description: _editing
           ? '修改课程名称、星期、节次或周次；名称会同步到这门课的全部安排。'
           : '从空白格新增课程，之后可以在课程详情里继续修改。',
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppButton(
-            label: _saving ? '保存中…' : (_editing ? '保存修改' : '保存到课表'),
-            expand: true,
-            onPressed: _saving ? null : _save,
+      actions: [
+        if (_canDelete)
+          AppBarActionButton(
+            key: const ValueKey('edit-lesson-delete'),
+            label: '删除',
+            foregroundColor: Theme.of(context).colorScheme.error,
+            onPressed: _saving ? null : _delete,
           ),
-          if (_canDelete) ...[
-            const SizedBox(height: AppSpace.sm),
-            AppButton(
-              key: const ValueKey('edit-lesson-delete'),
-              icon: AppIcons.delete,
-              label: '删除课程',
-              tone: AppButtonTone.secondary,
-              expand: true,
-              onPressed: _saving ? null : _delete,
-            ),
-          ],
-        ],
-      ),
+        AppBarActionButton(
+          label: _saving ? '保存中…' : (_editing ? '保存修改' : '保存到课表'),
+          onPressed: _saving ? null : _save,
+        ),
+      ],
       children: [
         AppPanel(
           child: Column(

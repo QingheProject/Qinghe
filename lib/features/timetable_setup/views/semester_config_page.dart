@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -7,7 +7,7 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
@@ -189,26 +189,27 @@ class _SemesterConfigPageState extends State<SemesterConfigPage> {
           : '核对学期与节次后确认导入，个人配色与备注会保留。',
       step: widget.firstRun ? 2 : null,
       stepCount: 3,
-      footer: AppButton(
-        label: _busy
-            ? '处理中…'
-            : preview != null
-            ? '确认导入'
-            : draft == null
-            ? '保存学期配置'
-            : '检查并预览',
-        expand: true,
-        onPressed:
-            _busy ||
-                _repository.readFailed ||
-                (preview != null &&
-                    preview.conflictCount > 0 &&
-                    !_acceptOverlap)
-            ? null
-            : draft != null && preview == null
-            ? _generatePreview
-            : _save,
-      ),
+      actions: [
+        AppBarActionButton(
+          label: _busy
+              ? '处理中…'
+              : preview != null
+              ? '确认导入'
+              : draft == null
+              ? '保存学期配置'
+              : '检查并预览',
+          onPressed:
+              _busy ||
+                  _repository.readFailed ||
+                  (preview != null &&
+                      preview.conflictCount > 0 &&
+                      !_acceptOverlap)
+              ? null
+              : draft != null && preview == null
+              ? _generatePreview
+              : _save,
+        ),
+      ],
       children: [
         if (_repository.readFailed) ...[
           const _ConfigNotice('已保存的课表读取失败，原有数据已保留。'),

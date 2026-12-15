@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 
@@ -149,12 +149,13 @@ class _ProfileCropPageState extends State<ProfileCropPage> {
     final text = Theme.of(context).textTheme;
     return AppFormPage(
       title: widget.title,
-      footer: AppButton(
-        key: const ValueKey('profile-crop-confirm'),
-        label: _busy ? '正在裁剪…' : '使用这张图片',
-        expand: true,
-        onPressed: _busy ? null : _confirm,
-      ),
+      actions: [
+        AppBarActionButton(
+          key: const ValueKey('profile-crop-confirm'),
+          label: _busy ? '正在裁剪…' : '使用这张图片',
+          onPressed: _busy ? null : _confirm,
+        ),
+      ],
       children: [
         Text(
           '拖动图片或双指缩放，调整裁剪范围。',

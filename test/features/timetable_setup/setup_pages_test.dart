@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('找不到学校？手动填写'));
+    await tester.tap(find.text('手动填写'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('school-other-field')),

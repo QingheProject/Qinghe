@@ -6,7 +6,7 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/data/import/jwxt/jwxt_import_draft.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
@@ -119,19 +119,14 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
       description: '从已支持的学校教务系统读取课表、考试和成绩。',
       step: widget.firstRun ? 1 : null,
       stepCount: 3,
-      actions: widget.firstRun
-          ? [
-              TextButton(
-                onPressed: _busy ? null : _skip,
-                child: const Text('稍后导入'),
-              ),
-            ]
-          : null,
-      footer: AppButton(
-        label: _busy ? '处理中…' : '下一步：学期与节次',
-        expand: true,
-        onPressed: _busy || _repository.readFailed ? null : _next,
-      ),
+      actions: [
+        if (widget.firstRun)
+          AppBarActionButton(label: '稍后导入', onPressed: _busy ? null : _skip),
+        AppBarActionButton(
+          label: _busy ? '处理中…' : '下一步',
+          onPressed: _busy || _repository.readFailed ? null : _next,
+        ),
+      ],
       children: [
         if (_repository.readFailed) ...[
           const _ImportNotice('已保存的课表读取失败，原有数据已保留。'),

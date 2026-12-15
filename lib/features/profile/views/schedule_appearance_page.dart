@@ -7,7 +7,7 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/app_period_edit_row.dart';
@@ -1188,17 +1188,17 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final saveButton = AppButton(
-      key: const ValueKey('schedule-time-save'),
-      label: '保存时间',
-      expand: true,
-      onPressed: _save,
-    );
     return AppSheet(
       title: '自定义节次时间',
       subtitle: '下课时间按每节课时长自动计算。',
       maxHeightFactor: 0.9,
-      footer: saveButton,
+      actions: [
+        AppBarActionButton(
+          key: const ValueKey('schedule-time-save'),
+          label: '保存',
+          onPressed: _save,
+        ),
+      ],
       children: [
         Form(
           key: _formKey,

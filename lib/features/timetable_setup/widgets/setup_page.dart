@@ -8,7 +8,6 @@ class SetupPage extends StatelessWidget {
     required this.title,
     required this.description,
     required this.children,
-    required this.footer,
     this.step,
     this.stepCount = 2,
     this.actions,
@@ -18,7 +17,6 @@ class SetupPage extends StatelessWidget {
   final String title;
   final String description;
   final List<Widget> children;
-  final Widget footer;
   final int? step;
 
   /// 首次设置的总步数，用于步骤指示。
@@ -31,7 +29,6 @@ class SetupPage extends StatelessWidget {
     return AppFormPage(
       title: title,
       actions: actions,
-      footer: footer,
       scrollKey: const ValueKey('setup-scroll'),
       children: [
         if (step case final current?) ...[

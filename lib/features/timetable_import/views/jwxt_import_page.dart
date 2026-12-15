@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
@@ -79,6 +79,19 @@ class _JwxtImportPageState extends State<JwxtImportPage> {
               icon: const Icon(AppIcons.refresh),
             ),
           ),
+          Obx(() {
+            final stage = _controller.stage.value;
+            final fetched = stage == JwxtImportStage.fetched
+                ? _controller.result.value
+                : null;
+            final enabled = fetched != null || _controller.canRead;
+            return AppBarActionButton(
+              label: _JwxtStageText.button(stage),
+              onPressed: enabled && !_controller.isBusy
+                  ? _runPrimaryAction
+                  : null,
+            );
+          }),
         ],
       ),
       body: SafeArea(
@@ -136,6 +149,7 @@ class _JwxtImportPageState extends State<JwxtImportPage> {
                     examIssue: _controller.examIssue.value,
                     examSkipped: _controller.examSkipped,
                     gradeFeedback: gradeFeedback,
+                    onReload: busy ? null : _controller.readAll,
                   ),
                   (null, final browser?) => ColoredBox(
                     color: colors.surface,
@@ -158,25 +172,16 @@ class _JwxtImportPageState extends State<JwxtImportPage> {
                     onChanged: _controller.selectSemester,
                   ),
                 ),
-              AppPageFooter(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ActionBar(
-                      label: _JwxtStageText.button(stage),
-                      enabled: fetched != null || _controller.canRead,
-                      busy: busy,
-                      secondaryLabel: fetched == null ? null : '重新读取',
-                      onSecondary: fetched == null ? null : _controller.readAll,
-                      onPressed: _runPrimaryAction,
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                    Text(
-                      '登录在学校官方页面完成，青禾不读取也不保存学校账号与密码。',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.xl,
+                  AppSpace.sm,
+                  AppSpace.xl,
+                  AppSpace.md,
+                ),
+                child: Text(
+                  '登录在学校官方页面完成，青禾不读取也不保存学校账号与密码。',
+                  style: Theme.of(context).textTheme.labelSmall,
                 ),
               ),
             ],
@@ -360,6 +365,7 @@ class _ResultPanel extends StatelessWidget {
     required this.examIssue,
     required this.examSkipped,
     required this.gradeFeedback,
+    required this.onReload,
   });
 
   final String semester;
@@ -369,6 +375,7 @@ class _ResultPanel extends StatelessWidget {
   final String examIssue;
   final List<String> examSkipped;
   final Widget? gradeFeedback;
+  final VoidCallback? onReload;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +390,14 @@ class _ResultPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('已读取 $count 条上课安排', style: text.titleMedium),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('已读取 $count 条上课安排', style: text.titleMedium),
+                    ),
+                    AppBarActionButton(label: '重新读取', onPressed: onReload),
+                  ],
+                ),
                 const SizedBox(height: AppSpace.xs),
                 Text(
                   semester.isEmpty ? '学期信息未读取' : semester,
@@ -482,49 +496,6 @@ class _UnsupportedPanel extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),
-    );
-  }
-}
-
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({
-    required this.label,
-    required this.enabled,
-    required this.busy,
-    required this.onPressed,
-    this.secondaryLabel,
-    this.onSecondary,
-  });
-
-  final String label;
-  final bool enabled;
-  final bool busy;
-  final VoidCallback onPressed;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (secondaryLabel case final secondary?) ...[
-          Flexible(
-            child: AppButton(
-              label: secondary,
-              tone: AppButtonTone.secondary,
-              onPressed: busy ? null : onSecondary,
-            ),
-          ),
-          const SizedBox(width: AppSpace.sm),
-        ],
-        Expanded(
-          child: AppButton(
-            label: label,
-            expand: true,
-            onPressed: enabled ? onPressed : null,
-          ),
-        ),
-      ],
     );
   }
 }

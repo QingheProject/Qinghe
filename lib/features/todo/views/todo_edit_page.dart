@@ -3,7 +3,7 @@ import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
@@ -99,13 +99,13 @@ class _TodoEditPageState extends State<TodoEditPage> {
     return AppFormPage(
       title: '新建待办',
       scrollKey: const ValueKey('todo-edit-scroll'),
-      footer: AppButton(
-        key: const ValueKey('todo-save-button'),
-        label: '保存待办',
-        icon: AppIcons.check,
-        expand: true,
-        onPressed: _valid ? _save : null,
-      ),
+      actions: [
+        AppBarActionButton(
+          key: const ValueKey('todo-save-button'),
+          label: '保存',
+          onPressed: _valid ? _save : null,
+        ),
+      ],
       children: [
         Text(
           '待办会同步显示在对应日期的周课表与日课表。',

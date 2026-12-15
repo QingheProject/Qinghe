@@ -5,7 +5,7 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_field_label.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_option_sheet.dart';
@@ -104,19 +104,14 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       description: '学校决定能否使用教务系统导入。学校和昵称仅保存在本机。',
       step: widget.firstRun ? 0 : null,
       stepCount: 3,
-      actions: widget.firstRun
-          ? [
-              TextButton(
-                onPressed: _saving ? null : _next,
-                child: const Text('稍后填写'),
-              ),
-            ]
-          : null,
-      footer: AppButton(
-        label: widget.firstRun ? '继续导入数据' : '保存资料',
-        expand: true,
-        onPressed: _saving ? null : _save,
-      ),
+      actions: [
+        if (widget.firstRun)
+          AppBarActionButton(label: '稍后填写', onPressed: _saving ? null : _next),
+        AppBarActionButton(
+          label: widget.firstRun ? '继续导入数据' : '保存资料',
+          onPressed: _saving ? null : _save,
+        ),
+      ],
       children: [
         AppPanel(
           child: Column(

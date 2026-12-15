@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 
 /// Centers ordinary page content while leaving specialized layouts independent.
@@ -28,40 +27,10 @@ class AppPageContent extends StatelessWidget {
   }
 }
 
-class AppPageFooter extends StatelessWidget {
-  const AppPageFooter({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: AppPageContent(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.xl,
-              vertical: AppSpace.md,
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class AppFormPage extends StatefulWidget {
+class AppFormPage extends StatelessWidget {
   const AppFormPage({
     required this.title,
     required this.children,
-    this.footer,
     this.actions,
     this.scrollKey,
     super.key,
@@ -69,75 +38,26 @@ class AppFormPage extends StatefulWidget {
 
   final String title;
   final List<Widget> children;
-  final Widget? footer;
   final List<Widget>? actions;
   final Key? scrollKey;
 
   @override
-  State<AppFormPage> createState() => _AppFormPageState();
-}
-
-class _AppFormPageState extends State<AppFormPage> with WidgetsBindingObserver {
-  bool _keyboardOpen = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _keyboardOpen = _readKeyboardOpen();
-  }
-
-  bool _readKeyboardOpen() {
-    final view = View.maybeOf(context);
-    return (view?.viewInsets.bottom ?? 0) > 0;
-  }
-
-  @override
-  void didChangeMetrics() {
-    if (!mounted) return;
-    final open = _readKeyboardOpen();
-    if (open == _keyboardOpen) return;
-    setState(() => _keyboardOpen = open);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final keyboardOpen = _keyboardOpen;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), actions: widget.actions),
+      appBar: AppBar(title: Text(title), actions: actions),
       body: SafeArea(
         child: AppPageContent(
           child: SingleChildScrollView(
-            key: widget.scrollKey,
+            key: scrollKey,
             padding: AppPageContent.padding,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...widget.children,
-                if (keyboardOpen && widget.footer != null) ...[
-                  const SizedBox(height: AppSpace.lg),
-                  widget.footer!,
-                ],
-              ],
+              children: children,
             ),
           ),
         ),
       ),
-      bottomNavigationBar: keyboardOpen || widget.footer == null
-          ? null
-          : AppPageFooter(child: widget.footer!),
     );
   }
 }

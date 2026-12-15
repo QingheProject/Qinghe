@@ -282,6 +282,12 @@ void main() {
     expect(find.byKey(const ValueKey('todo-edit-scroll')), findsOneWidget);
     expect(find.text('新建待办'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-title-field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('todo-save-button')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('todo-save-button')),
+      ),
+      findsOneWidget,
+    );
   });
 }

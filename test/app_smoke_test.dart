@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('school-list')), findsOneWidget);
     expect(find.byKey(const ValueKey('school-西南科技大学')), findsOneWidget);
-    await tester.tap(find.text('找不到学校？手动填写'));
+    await tester.tap(find.text('手动填写'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('school-other-field')),
@@ -620,7 +620,7 @@ void main() {
     expect(find.byKey(const ValueKey('import-json')), findsNothing);
 
     // 学期与节次已独立成页，配置与保存都在该页完成。
-    await tester.tap(find.text('下一步：学期与节次'));
+    await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('semester-name'));
     await tester.ensureVisible(field);

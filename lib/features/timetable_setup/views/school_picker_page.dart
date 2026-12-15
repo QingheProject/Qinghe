@@ -6,6 +6,7 @@ import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_button.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/sources/school_registry.dart';
@@ -128,7 +129,12 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
     final selected = widget.selected.trim();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('选择学校')),
+      appBar: AppBar(
+        title: const Text('选择学校'),
+        actions: [
+          AppBarActionButton(label: '手动填写', onPressed: _enterOtherSchool),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: AppPageContent(
@@ -261,22 +267,6 @@ class _SchoolPickerPageState extends State<SchoolPickerPage> {
                             ),
                         ],
                       ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.xl,
-                  AppSpace.xs,
-                  AppSpace.xl,
-                  AppSpace.md,
-                ),
-                child: AppButton(
-                  label: '找不到学校？手动填写',
-                  tone: AppButtonTone.secondary,
-                  expand: true,
-                  dense: true,
-                  icon: AppIcons.edit,
-                  onPressed: _enterOtherSchool,
-                ),
               ),
             ],
           ),
@@ -535,11 +525,14 @@ class _OtherSchoolSheetState extends State<_OtherSchoolSheet> {
     return AppSheet(
       title: '手动填写学校',
       subtitle: '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
-      footer: AppButton(
-        label: '使用该学校',
-        expand: true,
-        onPressed: name.isEmpty ? null : () => Navigator.of(context).pop(name),
-      ),
+      actions: [
+        AppBarActionButton(
+          label: '使用该学校',
+          onPressed: name.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(name),
+        ),
+      ],
       children: [
         TextField(
           key: const ValueKey('school-other-field'),
