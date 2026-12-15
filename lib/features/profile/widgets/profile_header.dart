@@ -35,6 +35,10 @@ class ProfileHeader extends StatelessWidget {
     final schoolText = school.trim();
     final gradeText = grade.trim();
     final majorText = major.trim();
+    final studyText = [
+      gradeText.isEmpty ? '未填写年级' : gradeText,
+      majorText.isEmpty ? '未填写专业' : majorText,
+    ].join(' · ');
     final radius = BorderRadius.circular(AppRadius.xl);
 
     return Pressable(
@@ -155,14 +159,9 @@ class ProfileHeader extends StatelessWidget {
                             const SizedBox(height: 4),
                             _MetaLine(
                               icon: AppIcons.calendarCheck,
-                              label: gradeText.isEmpty ? '未填写年级' : gradeText,
-                              filled: gradeText.isNotEmpty,
-                            ),
-                            const SizedBox(height: 4),
-                            _MetaLine(
-                              icon: AppIcons.book,
-                              label: majorText.isEmpty ? '未填写专业' : majorText,
-                              filled: majorText.isNotEmpty,
+                              label: studyText,
+                              filled:
+                                  gradeText.isNotEmpty || majorText.isNotEmpty,
                             ),
                           ],
                         ),

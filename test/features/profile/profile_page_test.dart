@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
+import 'package:qinghe_app/app/theme/app_colors.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/widgets/student_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -53,8 +55,7 @@ void main() {
     );
     expect(find.text('小禾'), findsOneWidget);
     expect(find.text('西南科技大学'), findsOneWidget);
-    expect(find.text('大二'), findsOneWidget);
-    expect(find.text('软件工程'), findsOneWidget);
+    expect(find.text('大二 · 软件工程'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('profile-card')));
     await tester.pumpAndSettle();
@@ -110,8 +111,7 @@ void main() {
 
     expect(find.text('编辑个人信息'), findsNothing);
     expect(find.text('小满'), findsOneWidget);
-    expect(find.text('大三'), findsOneWidget);
-    expect(find.text('计算机科学与技术'), findsOneWidget);
+    expect(find.text('大三 · 计算机科学与技术'), findsOneWidget);
     final profile = Get.find<StudentProfileController>();
     expect(profile.nickname, '小满');
     expect(profile.grade, '大三');
@@ -158,5 +158,41 @@ void main() {
     );
     expect(find.byKey(const ValueKey('profile-avatar-icon-0')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('设置栏按钮按下时背景色变化且不缩放', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(430, 1200);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('profile-reminder'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    final pressable = find
+        .descendant(of: row, matching: find.byType(Pressable))
+        .first;
+    final box = find
+        .descendant(of: pressable, matching: find.byType(AnimatedContainer))
+        .first;
+    Color background() =>
+        (tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration)
+            .color!;
+
+    expect(background(), Colors.transparent);
+    final gesture = await tester.startGesture(tester.getCenter(pressable));
+    await tester.pump();
+    expect(background(), AppColors.light.surfaceMuted);
+    expect(
+      find.descendant(of: row, matching: find.byType(AnimatedScale)),
+      findsNothing,
+    );
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(background(), Colors.transparent);
   });
 }

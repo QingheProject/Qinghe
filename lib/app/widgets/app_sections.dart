@@ -239,6 +239,7 @@ class AppListRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Pressable(
       onTap: onTap,
+      pressedColor: colors.surfaceMuted,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
