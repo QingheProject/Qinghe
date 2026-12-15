@@ -101,9 +101,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('选择专业'), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-major-scroll')), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey('profile-major-option-计算机科学与技术')),
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('profile-major-scroll')),
+        matching: find.byType(Divider),
+      ),
+      findsNothing,
     );
+    final search = find.byKey(const ValueKey('major-search-field'));
+    await tester.enterText(search, '软件');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('profile-major-option-软件工程')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('profile-major-option-计算机科学与技术')),
+      findsNothing,
+    );
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    final majorOption = find.byKey(
+      const ValueKey('profile-major-option-计算机科学与技术'),
+    );
+    await tester.ensureVisible(majorOption);
+    await tester.pumpAndSettle();
+    await tester.tap(majorOption);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('profile-major-scroll')), findsNothing);
     expect(find.text('编辑个人信息'), findsOneWidget);
