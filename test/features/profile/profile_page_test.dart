@@ -109,6 +109,30 @@ void main() {
       findsNothing,
     );
     final search = find.byKey(const ValueKey('major-search-field'));
+    expect(
+      tester
+          .widget<Pressable>(
+            find.descendant(
+              of: find.byKey(const ValueKey('profile-major-option-城乡规划')),
+              matching: find.byType(Pressable),
+            ),
+          )
+          .pressedColor,
+      isNotNull,
+    );
+    final list = find
+        .descendant(
+          of: find.byKey(const ValueKey('profile-major-scroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final beforeJump = tester.state<ScrollableState>(list).position.pixels;
+    await tester.tap(find.byKey(const ValueKey('profile-major-letter-Z')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<ScrollableState>(list).position.pixels,
+      greaterThan(beforeJump),
+    );
     await tester.enterText(search, '软件');
     await tester.pumpAndSettle();
     expect(

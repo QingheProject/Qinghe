@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
+import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_options.dart';
 
-/// 单独的专业选择页，支持搜索与按首字母排序，选好后返回「编辑个人信息」。
+/// 单独的专业选择页，支持搜索、按首字母排序与右侧字母索引。
 class ProfileMajorPickerPage extends StatefulWidget {
   const ProfileMajorPickerPage({required this.selected, super.key});
 
@@ -18,12 +19,18 @@ class ProfileMajorPickerPage extends StatefulWidget {
 }
 
 class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
+  static const _headerHeight = 28.0;
+  static const _rowHeight = 52.0;
+  static const _groupGap = 16.0;
+
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   String _query = '';
 
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -48,77 +55,157 @@ class _ProfileMajorPickerPageState extends State<ProfileMajorPickerPage> {
     };
   }
 
+  void _jumpTo(String letter) {
+    final target = _offsets(_groups)[letter];
+    if (target == null || !_scroll.hasClients) return;
+    final max = _scroll.position.maxScrollExtent;
+    _scroll.animateTo(
+      target.clamp(0.0, max),
+      duration: AppMotion.of(context, const Duration(milliseconds: 240)),
+      curve: AppMotion.emphasized,
+    );
+  }
+
+  Map<String, double> _offsets(Map<String, List<ProfileMajor>> groups) {
+    final offsets = <String, double>{};
+    var top = 0.0;
+    for (final entry in groups.entries) {
+      offsets[entry.key] = top;
+      top += _headerHeight + entry.value.length * _rowHeight + _groupGap;
+    }
+    return offsets;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
     final groups = _groups;
+    final letters = groups.keys.toList();
     final selected = widget.selected.trim();
 
-    return AppFormPage(
-      title: '选择专业',
-      scrollKey: const ValueKey('profile-major-scroll'),
-      children: [
-        TextField(
-          key: const ValueKey('major-search-field'),
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          onChanged: (value) => setState(() => _query = value),
-          style: text.bodyMedium,
-          decoration: InputDecoration(
-            hintText: '搜索专业名称或首字母',
-            prefixIcon: Icon(AppIcons.search, size: 20, color: colors.inkMuted),
-            suffixIcon: _query.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: '清空搜索',
-                    onPressed: () => setState(() {
-                      _search.clear();
-                      _query = '';
-                    }),
-                    icon: const Icon(AppIcons.close, size: 18),
+    return Scaffold(
+      appBar: AppBar(title: const Text('选择专业')),
+      body: SafeArea(
+        top: false,
+        child: AppPageContent(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.xl,
+                  AppSpace.sm,
+                  AppSpace.xl,
+                  AppSpace.sm,
+                ),
+                child: TextField(
+                  key: const ValueKey('major-search-field'),
+                  controller: _search,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (value) => setState(() => _query = value),
+                  style: text.bodyMedium,
+                  decoration: InputDecoration(
+                    hintText: '搜索专业名称或首字母',
+                    prefixIcon: Icon(
+                      AppIcons.search,
+                      size: 20,
+                      color: colors.inkMuted,
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: '清空搜索',
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _query = '';
+                            }),
+                            icon: const Icon(AppIcons.close, size: 18),
+                          ),
+                    isDense: true,
                   ),
-            isDense: true,
+                ),
+              ),
+              Expanded(
+                child: groups.isEmpty
+                    ? Center(child: Text('没有找到相关专业', style: text.bodySmall))
+                    : Stack(
+                        children: [
+                          ListView(
+                            key: const ValueKey('profile-major-scroll'),
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpace.xl,
+                              0,
+                              26,
+                              AppSpace.xl,
+                            ),
+                            children: [
+                              for (final entry in groups.entries) ...[
+                                SizedBox(
+                                  height: _headerHeight,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 4),
+                                      child: Text(
+                                        entry.key,
+                                        style: text.labelMedium?.copyWith(
+                                          color: colors.inkFaint,
+                                          letterSpacing: 1,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colors.surface,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.lg,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        for (final major in entry.value)
+                                          SizedBox(
+                                            height: _rowHeight,
+                                            child: _MajorRow(
+                                              key: ValueKey(
+                                                'profile-major-option-${major.name}',
+                                              ),
+                                              name: major.name,
+                                              selected: major.name == selected,
+                                              onTap: () => _pick(major.name),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: _groupGap),
+                              ],
+                            ],
+                          ),
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: _LetterIndex(
+                              letters: letters,
+                              onSelected: _jumpTo,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpace.lg),
-        if (groups.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl),
-            child: Text(
-              '没有找到相关专业',
-              textAlign: TextAlign.center,
-              style: text.bodySmall,
-            ),
-          ),
-        for (final entry in groups.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: AppSpace.sm),
-            child: Text(entry.key, style: text.labelMedium),
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: Column(
-                children: [
-                  for (final major in entry.value)
-                    _MajorRow(
-                      key: ValueKey('profile-major-option-${major.name}'),
-                      name: major.name,
-                      selected: major.name == selected,
-                      onTap: () => _pick(major.name),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpace.lg),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -141,6 +228,7 @@ class _MajorRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Pressable(
       color: selected ? colors.accentSoft : Colors.transparent,
+      pressedColor: context.buttonSurface,
       selected: selected,
       onTap: onTap,
       child: Padding(
@@ -167,6 +255,59 @@ class _MajorRow extends StatelessWidget {
               Icon(AppIcons.chevronRight, size: 16, color: colors.inkFaint),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LetterIndex extends StatelessWidget {
+  const _LetterIndex({required this.letters, required this.onSelected});
+
+  final List<String> letters;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (letters.length < 2) return const SizedBox.shrink();
+    return Container(
+      width: 26,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemHeight = constraints.maxHeight / letters.length;
+          String letterAt(Offset position) =>
+              letters[(position.dy / itemHeight).floor().clamp(
+                0,
+                letters.length - 1,
+              )];
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) => onSelected(letterAt(details.localPosition)),
+            onVerticalDragUpdate: (details) =>
+                onSelected(letterAt(details.localPosition)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final letter in letters)
+                  SizedBox(
+                    key: ValueKey('profile-major-letter-$letter'),
+                    height: itemHeight,
+                    child: Center(
+                      child: Text(
+                        letter,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.inkMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
