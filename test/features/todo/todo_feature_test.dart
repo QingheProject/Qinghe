@@ -266,4 +266,22 @@ void main() {
         .dy;
     expect(todoTop, closeTo(profileTop, 0.1));
   });
+
+  testWidgets('待办添加按钮在右下角并打开独立的新建页面', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+
+    final fab = tester.getRect(find.byKey(const ValueKey('todo-add-button')));
+    final scroll = tester.getRect(find.byKey(const ValueKey('todo-scroll')));
+    expect(fab.center.dx, greaterThan(scroll.center.dx));
+    expect(fab.center.dy, greaterThan(scroll.center.dy));
+
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('todo-edit-scroll')), findsOneWidget);
+    expect(find.text('新建待办'), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-title-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-save-button')), findsOneWidget);
+  });
 }

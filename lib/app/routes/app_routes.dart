@@ -14,6 +14,7 @@ abstract final class AppRoutes {
   static const semesterConfig = '/semester-config';
   static const exams = '/exams';
   static const todos = '/todos';
+  static const todoEdit = '/todo-edit';
   static const jwxtImport = '/jwxt-import';
   static const shell = '/';
 }
