@@ -33,6 +33,7 @@ abstract final class AppIcons {
   static const copy = PhosphorIconsBold.copy;
   static const check = PhosphorIconsBold.check;
   static const add = PhosphorIconsBold.plus;
+  static const minus = PhosphorIconsBold.minus;
   static const checkCircle = PhosphorIconsBold.checkCircle;
   static const refresh = PhosphorIconsBold.arrowsClockwise;
   static const search = PhosphorIconsBold.magnifyingGlass;

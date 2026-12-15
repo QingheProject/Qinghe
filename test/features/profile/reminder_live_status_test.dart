@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
+import 'package:qinghe_app/app/reminder_controller.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,5 +73,53 @@ void main() {
       find.descendant(of: card, matching: find.text('不支持实时通知')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('截止时间步进与单位切换可用', (tester) async {
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-reminder')));
+    await tester.pumpAndSettle();
+
+    final settings = Get.find<ReminderController>();
+    final field = find.byKey(const ValueKey('上课提醒-minutes'));
+    expect(tester.widget<TextField>(field).controller!.text, '15');
+
+    await tester.tap(find.byKey(const ValueKey('上课提醒-plus')));
+    await tester.pumpAndSettle();
+    expect(settings.classLeadMinutes.value, 16);
+
+    await tester.tap(find.byKey(const ValueKey('上课提醒-minus')));
+    await tester.pumpAndSettle();
+    expect(settings.classLeadMinutes.value, 15);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('reminder-class-card')),
+        matching: find.text('小时'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, '1');
+    await tester.tap(find.byKey(const ValueKey('上课提醒-save')));
+    await tester.pumpAndSettle();
+    expect(settings.classLeadMinutes.value, 60);
+  });
+
+  testWidgets('窄屏大字号下课程提醒布局不溢出', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    Get.toNamed<void>(AppRoutes.reminders);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('上课提醒-switch')), findsOneWidget);
   });
 }
