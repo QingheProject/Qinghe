@@ -15,6 +15,7 @@ import 'package:qinghe_app/features/timetable_setup/views/student_profile_page.d
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
 import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_edit_page.dart';
+import 'package:qinghe_app/features/profile/views/profile_major_picker_page.dart';
 import 'package:qinghe_app/features/profile/views/schedule_appearance_page.dart';
 import 'package:qinghe_app/features/shell/bindings/shell_binding.dart';
 import 'package:qinghe_app/features/shell/views/app_shell_page.dart';
@@ -62,6 +63,10 @@ abstract final class AppPages {
       page: () => StudentProfilePage(firstRun: Get.arguments == true),
     ),
     _secondaryPage(name: AppRoutes.profileEdit, page: ProfileEditPage.new),
+    _secondaryPage(
+      name: AppRoutes.profileMajorPicker,
+      page: () => ProfileMajorPickerPage(selected: '${Get.arguments ?? ''}'),
+    ),
     _secondaryPage(
       name: AppRoutes.schoolPicker,
       page: () => SchoolPickerPage(selected: '${Get.arguments ?? ''}'),

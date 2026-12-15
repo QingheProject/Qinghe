@@ -179,11 +179,17 @@ class AppEmptyState extends StatelessWidget {
 
 /// 带标题的列表分组：整组位于一块圆角底色上，行之间以细分隔线隔开。
 class AppListGroup extends StatelessWidget {
-  const AppListGroup({this.title, required this.children, super.key});
+  const AppListGroup({
+    this.title,
+    required this.children,
+    this.dividerIndent = 52,
+    super.key,
+  });
 
   /// 分组小标题；为空时不占位，避免在已有标题的抽屉里重复。
   final String? title;
   final List<Widget> children;
+  final double dividerIndent;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +213,7 @@ class AppListGroup extends StatelessWidget {
               children: [
                 for (var index = 0; index < children.length; index++) ...[
                   if (index > 0)
-                    const Divider(height: 1, indent: 52, endIndent: 16),
+                    Divider(height: 1, indent: dividerIndent, endIndent: 16),
                   children[index],
                 ],
               ],
@@ -222,7 +228,7 @@ class AppListGroup extends StatelessWidget {
 /// 列表行：图标、标题、可选副标题与尾部内容。
 class AppListRow extends StatelessWidget {
   const AppListRow({
-    required this.icon,
+    this.icon,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -230,7 +236,7 @@ class AppListRow extends StatelessWidget {
     super.key,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -247,8 +253,10 @@ class AppListRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: colors.inkMuted),
-            const SizedBox(width: AppSpace.lg),
+            if (icon != null) ...[
+              Icon(icon, size: 20, color: colors.inkMuted),
+              const SizedBox(width: AppSpace.lg),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

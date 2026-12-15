@@ -76,14 +76,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _pickMajor() async {
-    final picked = await showProfileOptionSheet(
-      context: context,
-      title: '选择专业',
-      options: ProfileOptions.majors,
-      selected: _major,
-      keyPrefix: 'profile-major-option',
+    final picked = await Get.toNamed<Object?>(
+      AppRoutes.profileMajorPicker,
+      arguments: _major,
     );
-    if (!mounted || picked == null) return;
+    if (!mounted || picked is! String) return;
     setState(() => _major = picked);
   }
 

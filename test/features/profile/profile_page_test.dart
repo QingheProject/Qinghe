@@ -100,10 +100,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('profile-major-field')));
     await tester.pumpAndSettle();
     expect(find.text('选择专业'), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-major-scroll')), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey('profile-major-option-计算机科学与技术')),
     );
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-major-scroll')), findsNothing);
+    expect(find.text('编辑个人信息'), findsOneWidget);
 
     final backgroundChoice = find.byKey(const ValueKey('profile-background-2'));
     await tester.ensureVisible(backgroundChoice);

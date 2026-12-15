@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const scheduleAppearance = '/schedule-appearance';
   static const studentProfile = '/student-profile';
   static const profileEdit = '/profile-edit';
+  static const profileMajorPicker = '/profile-major-picker';
   static const schoolPicker = '/school-picker';
   static const timetableImport = '/timetable-import';
   static const addLesson = '/add-lesson';
