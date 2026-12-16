@@ -219,7 +219,7 @@ class _HomeScanButton extends StatelessWidget {
         child: SizedBox(
           width: 38,
           height: 38,
-          child: Icon(AppIcons.qrCode, size: 18, color: colors.ink),
+          child: Icon(AppIcons.scan, size: 18, color: colors.ink),
         ),
       ),
     );

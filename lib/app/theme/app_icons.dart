@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show Icons;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 /// 普通功能使用 Font Awesome Classic Solid，导航未选中使用 Regular。
@@ -45,6 +46,7 @@ abstract final class AppIcons {
   static const info = FontAwesomeIcons.circleInfo;
   static const calendarCheck = FontAwesomeIcons.solidCalendarCheck;
   static const qrCode = FontAwesomeIcons.qrcode;
+  static const scan = Icons.document_scanner_outlined;
   static const camera = FontAwesomeIcons.camera;
   static const flash = FontAwesomeIcons.bolt;
   static const todo = FontAwesomeIcons.clipboard;

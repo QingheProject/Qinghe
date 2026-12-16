@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
+import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/import/timetable_qr_codec.dart';
@@ -87,6 +88,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('home-qr-scan')), findsOneWidget);
+    expect(find.byIcon(AppIcons.scan), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('nav-schedule')));
     await tester.pumpAndSettle();
