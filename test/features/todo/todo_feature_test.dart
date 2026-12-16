@@ -262,14 +262,42 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('todo-add-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-edit-scroll')), findsOneWidget);
-    expect(find.text('新建待办'), findsOneWidget);
+    expect(find.text('新建待办事项'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-title-field')), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.byKey(const ValueKey('todo-save-button')),
-      ),
-      findsOneWidget,
+    expect(find.byKey(const ValueKey('todo-save-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-date-button')), findsOneWidget);
+  });
+
+  testWidgets('待办日期抽屉支持滚轮与快捷日期，确认后回填', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '明天交作业',
     );
+    await tester.tap(find.byKey(const ValueKey('todo-date-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('选择截止日期'), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-date-year-wheel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-date-month-wheel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-date-day-wheel')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('todo-date-quick-tomorrow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-date-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('明天'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+    final repo = Get.find<LocalTodoRepository>();
+    final today = DateTime.now();
+    final expected = DateTime(today.year, today.month, today.day + 1);
+    expect(repo.items.single.date, expected);
   });
 }
