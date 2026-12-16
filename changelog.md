@@ -1,9 +1,10 @@
-﻿# 更新日志
+# 更新日志
 
 本文件记录 QingheApp 已经发生的变更。尚未完成的工作放在 [PROJECT.md](docs/PROJECT.md) 的开发规划中，业务与技术方案见 [DESIGN.md](docs/DESIGN.md)。
 
 ## 未发布
 
+- 应用图标切换为 Font Awesome Classic 圆润风格：导航未选中使用 Regular，其余使用 Solid。
 - 移除粘贴 JSON 导入，教务导入和已保存课表继续可用。
 - 应用内开关统一使用课表外观的配色、描边和按压反馈。
 - 「课程提醒」移除示例通知预览入口。
