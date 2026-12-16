@@ -10,13 +10,20 @@ DateTime _dayOnly(DateTime value) =>
 
 int _daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
-/// 滚轮日期选择抽屉，提供今天 / 明天 / 下周快捷选择。
-Future<DateTime?> showTodoDatePicker(
+/// 日期选择结果；[date] 为空表示「无日期」。
+class TodoDateSelection {
+  const TodoDateSelection(this.date);
+
+  final DateTime? date;
+}
+
+/// 滚轮日期选择抽屉，年份覆盖 10 年并支持「无」与快捷日期。
+Future<TodoDateSelection?> showTodoDatePicker(
   BuildContext context, {
-  required DateTime initialDate,
+  required DateTime? initialDate,
   required DateTime today,
 }) {
-  return showAppSheet<DateTime>(
+  return showAppSheet<TodoDateSelection>(
     context: context,
     builder: (_) =>
         _TodoDatePickerSheet(initialDate: initialDate, today: today),
@@ -26,7 +33,7 @@ Future<DateTime?> showTodoDatePicker(
 class _TodoDatePickerSheet extends StatefulWidget {
   const _TodoDatePickerSheet({required this.initialDate, required this.today});
 
-  final DateTime initialDate;
+  final DateTime? initialDate;
   final DateTime today;
 
   @override
@@ -35,12 +42,14 @@ class _TodoDatePickerSheet extends StatefulWidget {
 
 class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
   static const _itemExtent = 44.0;
+  static const _yearCount = 10;
 
   late final DateTime _today;
   late final List<int> _years;
   late final FixedExtentScrollController _yearController;
   late final FixedExtentScrollController _monthController;
   late final FixedExtentScrollController _dayController;
+  late bool _noDate;
   late int _year;
   late int _month;
   late int _day;
@@ -50,14 +59,22 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
     super.initState();
     _today = _dayOnly(widget.today);
     _years = [
-      for (var year = _today.year - 1; year <= _today.year + 2; year++) year,
+      for (
+        var year = _today.year - 1;
+        year < _today.year - 1 + _yearCount;
+        year++
+      )
+        year,
     ];
-    final initial = _dayOnly(widget.initialDate);
+    final initial = widget.initialDate == null
+        ? _today
+        : _dayOnly(widget.initialDate!);
+    _noDate = widget.initialDate == null;
     _year = initial.year.clamp(_years.first, _years.last);
     _month = initial.month;
     _day = initial.day.clamp(1, _daysInMonth(_year, _month));
     _yearController = FixedExtentScrollController(
-      initialItem: _year - _years.first,
+      initialItem: _noDate ? 0 : _year - _years.first + 1,
     );
     _monthController = FixedExtentScrollController(initialItem: _month - 1);
     _dayController = FixedExtentScrollController(initialItem: _day - 1);
@@ -71,23 +88,28 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
     super.dispose();
   }
 
-  DateTime get _selectedDate => DateTime(_year, _month, _day);
+  DateTime? get _selectedDate => _noDate ? null : DateTime(_year, _month, _day);
 
   void _onYearChanged(int index) {
-    final year = _years[index];
+    if (index == 0) {
+      if (_noDate) return;
+      setState(() => _noDate = true);
+      return;
+    }
+    final year = _years[index - 1];
     final maxDay = _daysInMonth(year, _month);
     final day = _day > maxDay ? maxDay : _day;
-    if (year == _year && day == _day) return;
+    if (!_noDate && year == _year && day == _day) return;
     setState(() {
+      _noDate = false;
       _year = year;
       _day = day;
     });
-    if (day != _day || _dayController.hasClients) {
-      _dayController.jumpToItem(day - 1);
-    }
+    if (_dayController.hasClients) _dayController.jumpToItem(day - 1);
   }
 
   void _onMonthChanged(int index) {
+    if (_noDate) return;
     final month = index + 1;
     final maxDay = _daysInMonth(_year, month);
     final day = _day > maxDay ? maxDay : _day;
@@ -100,33 +122,41 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
   }
 
   void _onDayChanged(int index) {
+    if (_noDate) return;
     final day = index + 1;
     if (day == _day) return;
     setState(() => _day = day);
   }
 
-  void _jumpTo(DateTime date) {
+  void _jumpTo(DateTime? date) {
+    if (date == null) {
+      if (!_noDate) setState(() => _noDate = true);
+      return;
+    }
     final target = _dayOnly(date);
     final year = target.year.clamp(_years.first, _years.last);
     final month = target.month;
     final day = target.day.clamp(1, _daysInMonth(year, month));
     setState(() {
+      _noDate = false;
       _year = year;
       _month = month;
       _day = day;
     });
-    _yearController.jumpToItem(year - _years.first);
+    _yearController.jumpToItem(year - _years.first + 1);
     _monthController.jumpToItem(month - 1);
     _dayController.jumpToItem(day - 1);
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final days = [
       for (var day = 1; day <= _daysInMonth(_year, _month); day++) day,
     ];
     final nextWeek = _today.add(const Duration(days: 7));
-    final quick = <(String, Key, DateTime)>[
+    final quick = <(String, Key, DateTime?)>[
+      ('无', const ValueKey('todo-date-quick-none'), null),
       ('今天', const ValueKey('todo-date-quick-today'), _today),
       (
         '明天',
@@ -135,15 +165,16 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
       ),
       ('下周', const ValueKey('todo-date-quick-next-week'), nextWeek),
     ];
+    final selected = _selectedDate;
 
-    final colors = context.colors;
     return AppSheet(
       title: '选择截止日期',
       actions: [
         AppBarActionButton(
           key: const ValueKey('todo-date-confirm'),
           label: '确定',
-          onPressed: () => Navigator.of(context).pop(_selectedDate),
+          onPressed: () =>
+              Navigator.of(context).pop(TodoDateSelection(_selectedDate)),
         ),
       ],
       children: [
@@ -165,30 +196,42 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
                   Expanded(
                     child: _DateWheel(
                       key: const ValueKey('todo-date-year-wheel'),
-                      items: [for (final year in _years) '$year年'],
+                      items: ['无', for (final year in _years) '$year年'],
                       controller: _yearController,
                       onSelected: _onYearChanged,
                       semanticsLabel: '年份',
                     ),
                   ),
                   Expanded(
-                    child: _DateWheel(
-                      key: const ValueKey('todo-date-month-wheel'),
-                      items: [
-                        for (var month = 1; month <= 12; month++) '$month月',
-                      ],
-                      controller: _monthController,
-                      onSelected: _onMonthChanged,
-                      semanticsLabel: '月份',
+                    child: IgnorePointer(
+                      ignoring: _noDate,
+                      child: Opacity(
+                        opacity: _noDate ? 0.35 : 1,
+                        child: _DateWheel(
+                          key: const ValueKey('todo-date-month-wheel'),
+                          items: [
+                            for (var month = 1; month <= 12; month++) '$month月',
+                          ],
+                          controller: _monthController,
+                          onSelected: _onMonthChanged,
+                          semanticsLabel: '月份',
+                        ),
+                      ),
                     ),
                   ),
                   Expanded(
-                    child: _DateWheel(
-                      key: const ValueKey('todo-date-day-wheel'),
-                      items: [for (final day in days) '$day日'],
-                      controller: _dayController,
-                      onSelected: _onDayChanged,
-                      semanticsLabel: '日期',
+                    child: IgnorePointer(
+                      ignoring: _noDate,
+                      child: Opacity(
+                        opacity: _noDate ? 0.35 : 1,
+                        child: _DateWheel(
+                          key: const ValueKey('todo-date-day-wheel'),
+                          items: [for (final day in days) '$day日'],
+                          controller: _dayController,
+                          onSelected: _onDayChanged,
+                          semanticsLabel: '日期',
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -205,7 +248,7 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
                 child: _QuickDateButton(
                   key: entry.$2,
                   label: entry.$1,
-                  selected: _selectedDate == _dayOnly(entry.$3),
+                  selected: selected == entry.$3,
                   onTap: () => _jumpTo(entry.$3),
                 ),
               ),

@@ -352,4 +352,51 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('待办日期覆盖十年并支持无日期，时间通过抽屉选择', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '无日期待办',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('todo-date-button')));
+    await tester.pumpAndSettle();
+    final yearWheel = find.descendant(
+      of: find.byKey(const ValueKey('todo-date-year-wheel')),
+      matching: find.byType(ListWheelScrollView),
+    );
+    final delegate =
+        tester.widget<ListWheelScrollView>(yearWheel).childDelegate
+            as ListWheelChildBuilderDelegate;
+    expect(delegate.childCount, 11);
+    await tester.tap(find.byKey(const ValueKey('todo-date-quick-none')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-date-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('无日期'), findsOneWidget);
+
+    expect(find.byKey(const ValueKey('todo-time-field')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('todo-time-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('todo-time-hour-wheel')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('todo-time-minute-wheel')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('todo-time-quick-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-time-confirm')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+    final repo = Get.find<LocalTodoRepository>();
+    expect(repo.items.single.date, isNull);
+    expect(repo.items.single.time, matches(RegExp(r'^\d{2}:\d{2}$')));
+  });
 }

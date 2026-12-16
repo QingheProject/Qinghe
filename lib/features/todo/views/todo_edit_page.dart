@@ -6,6 +6,7 @@ import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/features/todo/widgets/todo_date_picker_sheet.dart';
+import 'package:qinghe_app/features/todo/widgets/todo_time_picker_sheet.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -22,7 +23,7 @@ class TodoDraft {
   });
 
   final String title;
-  final DateTime date;
+  final DateTime? date;
   final String time;
   final bool important;
 }
@@ -37,9 +38,9 @@ class TodoEditPage extends StatefulWidget {
 
 class _TodoEditPageState extends State<TodoEditPage> {
   final _title = TextEditingController();
-  final _time = TextEditingController();
   late final DateTime _today;
-  late DateTime _date;
+  late DateTime? _date;
+  String _time = '';
   bool _important = false;
 
   @override
@@ -52,18 +53,19 @@ class _TodoEditPageState extends State<TodoEditPage> {
   @override
   void dispose() {
     _title.dispose();
-    _time.dispose();
     super.dispose();
   }
 
   bool get _valid => _title.text.trim().isNotEmpty;
 
   String get _dateLabel {
-    final diff = _date.difference(_today).inDays;
+    final date = _date;
+    if (date == null) return '无日期';
+    final diff = date.difference(_today).inDays;
     if (diff == 0) return '今天';
     if (diff == 1) return '明天';
-    return '${_date.month}月${_date.day}日 · 周'
-        '${_weekdays[_date.weekday - 1]}';
+    return '${date.month}月${date.day}日 · 周'
+        '${_weekdays[date.weekday - 1]}';
   }
 
   void _save() {
@@ -72,7 +74,7 @@ class _TodoEditPageState extends State<TodoEditPage> {
       TodoDraft(
         title: _title.text.trim(),
         date: _date,
-        time: _time.text.trim(),
+        time: _time,
         important: _important,
       ),
     );
@@ -86,7 +88,14 @@ class _TodoEditPageState extends State<TodoEditPage> {
       today: _today,
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = _dayOnly(picked));
+    setState(() => _date = picked.date == null ? null : _dayOnly(picked.date!));
+  }
+
+  Future<void> _pickTime() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showTodoTimePicker(context, initialTime: _time);
+    if (picked == null || !mounted) return;
+    setState(() => _time = picked.time);
   }
 
   @override
@@ -147,19 +156,11 @@ class _TodoEditPageState extends State<TodoEditPage> {
         const SizedBox(height: AppSpace.lg),
         Text('时间（可选）', style: text.labelMedium),
         const SizedBox(height: AppSpace.sm),
-        TextField(
-          key: const ValueKey('todo-time-field'),
-          controller: _time,
-          maxLength: 5,
-          keyboardType: TextInputType.datetime,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
-          style: text.bodyMedium,
-          decoration: InputDecoration(
-            hintText: '如 14:30',
-            counterText: '',
-            prefixIcon: Icon(AppIcons.clock, size: 18, color: colors.inkMuted),
-          ),
+        _EditorOptionButton(
+          key: const ValueKey('todo-time-button'),
+          icon: AppIcons.clock,
+          label: _time.isEmpty ? '选择时间' : _time,
+          onTap: _pickTime,
         ),
         const SizedBox(height: AppSpace.lg),
         Text(

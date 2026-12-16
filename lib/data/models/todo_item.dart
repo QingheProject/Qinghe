@@ -3,7 +3,7 @@ class TodoItem {
   const TodoItem({
     required this.id,
     required this.title,
-    required this.date,
+    this.date,
     this.time = '',
     this.done = false,
     this.important = false,
@@ -11,12 +11,13 @@ class TodoItem {
 
   final String id;
   final String title;
-  final DateTime date;
+  final DateTime? date;
   final String time;
   final bool done;
   final bool important;
 
-  DateTime get day => DateTime(date.year, date.month, date.day);
+  DateTime? get day =>
+      date == null ? null : DateTime(date!.year, date!.month, date!.day);
 
   TodoItem copyWith({
     String? title,
@@ -38,7 +39,7 @@ class TodoItem {
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
-    'date': _dateKey(date),
+    'date': date == null ? null : _dateKey(date!),
     'time': time,
     'done': done,
     'important': important,
@@ -50,14 +51,18 @@ class TodoItem {
     final title = raw['title'];
     final dateText = raw['date'];
     if (id is! String || id.isEmpty || title is! String) return null;
-    if (dateText is! String) return null;
-    final parsed = DateTime.tryParse(dateText);
-    if (parsed == null) return null;
+    DateTime? date;
+    if (dateText != null) {
+      if (dateText is! String) return null;
+      final parsed = DateTime.tryParse(dateText);
+      if (parsed == null) return null;
+      date = DateTime(parsed.year, parsed.month, parsed.day);
+    }
     final time = raw['time'];
     return TodoItem(
       id: id,
       title: title,
-      date: DateTime(parsed.year, parsed.month, parsed.day),
+      date: date,
       time: time is String ? time : '',
       done: raw['done'] == true,
       important: raw['important'] == true,

@@ -29,7 +29,8 @@ String _dayLabel(DateTime day, DateTime today) {
   return '${day.month}月${day.day}日 · 周${_weekdays[day.weekday - 1]}';
 }
 
-String _shortDayLabel(DateTime day, DateTime today) {
+String _shortDayLabel(DateTime? day, DateTime today) {
+  if (day == null) return '无日期';
   final diff = day.difference(today).inDays;
   if (diff == 0) return '今天';
   if (diff == 1) return '明天';
@@ -160,17 +161,28 @@ class _TodoPageState extends State<TodoPage> {
         for (final item in items)
           if (item.done) item,
       ];
-      final pendingGroups = <DateTime, List<TodoItem>>{};
+      final pendingGroups = <DateTime?, List<TodoItem>>{};
       for (final item in pending) {
         pendingGroups.putIfAbsent(item.day, () => []).add(item);
       }
       for (final list in pendingGroups.values) {
         list.sort(_comparePending);
       }
-      final pendingDays = pendingGroups.keys.toList()..sort();
+      final pendingDays = pendingGroups.keys.toList()
+        ..sort((left, right) {
+          if (left == null) return right == null ? 0 : 1;
+          if (right == null) return -1;
+          return left.compareTo(right);
+        });
       completed.sort((left, right) {
-        final byDay = right.day.compareTo(left.day);
-        if (byDay != 0) return byDay;
+        final leftDay = left.day;
+        final rightDay = right.day;
+        if (leftDay != rightDay) {
+          if (leftDay == null) return 1;
+          if (rightDay == null) return -1;
+          final byDay = rightDay.compareTo(leftDay);
+          if (byDay != 0) return byDay;
+        }
         return _comparePending(left, right);
       });
 
@@ -245,11 +257,13 @@ class _TodoPageState extends State<TodoPage> {
                                 bottom: AppSpace.sm,
                               ),
                               child: Text(
-                                _dayLabel(day, today),
-                                key: ValueKey(
-                                  'todo-group-'
-                                  '${day.year}${day.month}${day.day}',
-                                ),
+                                day == null ? '无日期' : _dayLabel(day, today),
+                                key: day == null
+                                    ? const ValueKey('todo-group-none')
+                                    : ValueKey(
+                                        'todo-group-'
+                                        '${day.year}${day.month}${day.day}',
+                                      ),
                                 style: Theme.of(context).textTheme.labelMedium
                                     ?.copyWith(fontWeight: FontWeight.w600),
                               ),

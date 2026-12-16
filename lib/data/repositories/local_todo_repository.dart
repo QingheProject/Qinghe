@@ -34,9 +34,10 @@ class LocalTodoRepository {
   bool hasTodoInWeek(DateTime monday, DateTime sunday) {
     final start = DateTime(monday.year, monday.month, monday.day);
     final end = DateTime(sunday.year, sunday.month, sunday.day);
-    return _items.any(
-      (item) => !item.day.isBefore(start) && !item.day.isAfter(end),
-    );
+    return _items.any((item) {
+      final day = item.day;
+      return day != null && !day.isBefore(start) && !day.isAfter(end);
+    });
   }
 
   Future<void> load() async {
@@ -61,7 +62,7 @@ class LocalTodoRepository {
 
   Future<TodoItem?> add({
     required String title,
-    required DateTime date,
+    DateTime? date,
     String time = '',
     bool important = false,
   }) async {
@@ -71,7 +72,7 @@ class LocalTodoRepository {
     final item = TodoItem(
       id: '${now.microsecondsSinceEpoch}',
       title: text,
-      date: DateTime(date.year, date.month, date.day),
+      date: date == null ? null : DateTime(date.year, date.month, date.day),
       time: time.trim(),
       important: important,
     );
