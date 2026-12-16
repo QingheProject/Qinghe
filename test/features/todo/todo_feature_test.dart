@@ -249,7 +249,7 @@ void main() {
     expect(todoTop, closeTo(profileTop, 0.1));
   });
 
-  testWidgets('待办添加按钮在右下角并打开新建抽屉', (tester) async {
+  testWidgets('待办添加按钮在右下角并打开新建页面', (tester) async {
     await _bootSchedule(tester);
     await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
@@ -264,7 +264,14 @@ void main() {
     expect(find.byKey(const ValueKey('todo-edit-scroll')), findsOneWidget);
     expect(find.text('新建待办'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-title-field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('todo-save-button')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('todo-save-button')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('todo-date-button')), findsOneWidget);
   });
 
   testWidgets('待办日期抽屉支持滚轮与快捷日期，确认后回填', (tester) async {
@@ -278,7 +285,7 @@ void main() {
       find.byKey(const ValueKey('todo-title-field')),
       '明天交作业',
     );
-    await tester.tap(find.byKey(const ValueKey('todo-date-pick')));
+    await tester.tap(find.byKey(const ValueKey('todo-date-button')));
     await tester.pumpAndSettle();
 
     expect(find.text('选择截止日期'), findsOneWidget);

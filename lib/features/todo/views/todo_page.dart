@@ -3,17 +3,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
-import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
-import 'package:qinghe_app/features/todo/widgets/todo_editor_sheet.dart';
+import 'package:qinghe_app/features/todo/views/todo_edit_page.dart';
 import 'package:qinghe_app/services/todo_completion_feedback.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
@@ -63,10 +63,7 @@ class _TodoPageState extends State<TodoPage> {
   bool _completedExpanded = true;
 
   Future<void> _addTodo(LocalTodoRepository repo) async {
-    final result = await showAppSheet<TodoDraft>(
-      context: context,
-      builder: (_) => const TodoEditorSheet(),
-    );
+    final result = await Get.toNamed<Object?>(AppRoutes.todoEdit);
     if (result is! TodoDraft) return;
     await repo.add(
       title: result.title,
