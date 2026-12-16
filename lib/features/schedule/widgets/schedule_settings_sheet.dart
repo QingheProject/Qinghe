@@ -57,6 +57,13 @@ class _SettingsSheet extends StatelessWidget {
               onTap: () => open(AppRoutes.timetableImport),
             ),
             AppListRow(
+              key: const ValueKey('schedule-settings-qr-share'),
+              icon: AppIcons.qrCode,
+              title: '课表二维码',
+              subtitle: '生成二维码，扫码导入到另一台设备',
+              onTap: () => open(AppRoutes.qrShare),
+            ),
+            AppListRow(
               key: const ValueKey('schedule-settings-semester'),
               icon: AppIcons.calendarCheck,
               title: '学期与节次',

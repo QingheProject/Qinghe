@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
+import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
@@ -12,6 +13,7 @@ import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_tag.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/repositories/local_academic_repository.dart';
 import 'package:qinghe_app/data/sources/school_registry.dart';
@@ -124,7 +126,12 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               const SizedBox(height: AppSpace.sm),
-              AppPageHeader(title: _controller.greeting),
+              AppPageHeader(
+                title: _controller.greeting,
+                trailing: _HomeScanButton(
+                  onTap: () => Get.toNamed<void>(AppRoutes.qrScan),
+                ),
+              ),
             ],
           ),
           _HomeSection(
@@ -188,6 +195,34 @@ class _HomePageState extends State<HomePage> {
     if (lessonCount == 0) return '今天有 $examCount 场考试';
     if (examCount == 0) return '今天有 $lessonCount 节课';
     return '今天有 $lessonCount 节课 · $examCount 场考试';
+  }
+}
+
+/// 首页右上角的扫码导入入口。
+class _HomeScanButton extends StatelessWidget {
+  const _HomeScanButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tooltip(
+      message: '扫码导入课表',
+      child: Pressable(
+        key: const ValueKey('home-qr-scan'),
+        onTap: onTap,
+        semanticLabel: '扫码导入课表',
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: colors.surfaceMuted,
+        pressedColor: context.buttonSurface,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(AppIcons.qrCode, size: 18, color: colors.ink),
+        ),
+      ),
+    );
   }
 }
 

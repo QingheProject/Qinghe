@@ -19,6 +19,8 @@ import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_edit_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_major_picker_page.dart';
 import 'package:qinghe_app/features/profile/views/schedule_appearance_page.dart';
+import 'package:qinghe_app/features/qr_transfer/views/qr_scan_page.dart';
+import 'package:qinghe_app/features/qr_transfer/views/timetable_qr_page.dart';
 import 'package:qinghe_app/features/shell/bindings/shell_binding.dart';
 import 'package:qinghe_app/features/shell/views/app_shell_page.dart';
 import 'package:qinghe_app/features/splash/bindings/splash_binding.dart';
@@ -109,6 +111,8 @@ abstract final class AppPages {
     _secondaryPage(name: AppRoutes.exams, page: ExamListPage.new),
     _secondaryPage(name: AppRoutes.todos, page: TodoPage.new),
     _secondaryPage(name: AppRoutes.todoEdit, page: TodoEditPage.new),
+    _secondaryPage(name: AppRoutes.qrShare, page: TimetableQrPage.new),
+    _secondaryPage(name: AppRoutes.qrScan, page: QrScanPage.new),
     _secondaryPage(
       name: AppRoutes.jwxtImport,
       page: () => JwxtImportPage(source: Get.arguments as SchoolSource),

@@ -15,6 +15,8 @@ abstract final class AppRoutes {
   static const exams = '/exams';
   static const todos = '/todos';
   static const todoEdit = '/todo-edit';
+  static const qrShare = '/qr-share';
+  static const qrScan = '/qr-scan';
   static const jwxtImport = '/jwxt-import';
   static const shell = '/';
 }

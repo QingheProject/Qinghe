@@ -44,6 +44,9 @@ abstract final class AppIcons {
   static const error = FontAwesomeIcons.circleExclamation;
   static const info = FontAwesomeIcons.circleInfo;
   static const calendarCheck = FontAwesomeIcons.solidCalendarCheck;
+  static const qrCode = FontAwesomeIcons.qrcode;
+  static const camera = FontAwesomeIcons.camera;
+  static const flash = FontAwesomeIcons.bolt;
   static const todo = FontAwesomeIcons.clipboard;
   static const todoFill = FontAwesomeIcons.clipboardCheck;
   static const flag = FontAwesomeIcons.flag;
