@@ -7,6 +7,7 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_cover.dart';
 import 'package:qinghe_app/features/profile/widgets/profile_header.dart';
@@ -63,10 +64,11 @@ class ProfilePage extends StatelessWidget {
                           AppSpace.xs,
                     ),
                     children: [
-                      const AppPageHeader(
+                      AppPageHeader(
                         title: '我的',
-                        titleKey: ValueKey('profile-page-title'),
+                        titleKey: const ValueKey('profile-page-title'),
                         titleColor: Colors.white,
+                        trailing: _ProfileEditAction(onTap: editProfile),
                       ),
                       const SizedBox(height: AppSpace.xl),
                       Obx(
@@ -131,6 +133,37 @@ class ProfilePage extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 我的页标题右侧的编辑入口，落在背景图上。
+class _ProfileEditAction extends StatelessWidget {
+  const _ProfileEditAction({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Pressable(
+      key: const ValueKey('profile-edit-button'),
+      onTap: onTap,
+      semanticLabel: '编辑个人信息',
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      color: Colors.white.withValues(alpha: 0.16),
+      pressedColor: Colors.white.withValues(alpha: 0.28),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(AppIcons.edit, size: 13, color: Colors.white),
+            const SizedBox(width: 4),
+            Text('编辑', style: text.labelSmall?.copyWith(color: Colors.white)),
+          ],
+        ),
       ),
     );
   }

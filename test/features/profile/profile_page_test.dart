@@ -55,6 +55,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('profile-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-edit-button')), findsOneWidget);
     expect(find.byType(StudentAvatar), findsOneWidget);
     final avatarBox = tester.widget<AnimatedContainer>(
       find
@@ -66,7 +67,7 @@ void main() {
     );
     expect(
       (avatarBox.decoration! as BoxDecoration).borderRadius,
-      BorderRadius.circular(33),
+      BorderRadius.circular(36),
     );
     expect(
       find.byWidgetPredicate(
