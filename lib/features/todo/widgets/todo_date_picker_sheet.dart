@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
-import 'package:qinghe_app/app/theme/app_icons.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
+import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
@@ -17,15 +16,10 @@ Future<DateTime?> showTodoDatePicker(
   required DateTime initialDate,
   required DateTime today,
 }) {
-  return showModalBottomSheet<DateTime>(
+  return showAppSheet<DateTime>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    sheetAnimationStyle: AppMotion.style(context),
-    builder: (sheetContext) => AppKeyboardInsetPadding(
-      child: _TodoDatePickerSheet(initialDate: initialDate, today: today),
-    ),
+    builder: (_) =>
+        _TodoDatePickerSheet(initialDate: initialDate, today: today),
   );
 }
 
@@ -128,8 +122,6 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
     final days = [
       for (var day = 1; day <= _daysInMonth(_year, _month); day++) day,
     ];
@@ -144,123 +136,83 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
       ('下周', const ValueKey('todo-date-quick-next-week'), nextWeek),
     ];
 
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.xl),
-          ),
+    final colors = context.colors;
+    return AppSheet(
+      title: '选择截止日期',
+      actions: [
+        AppBarActionButton(
+          key: const ValueKey('todo-date-confirm'),
+          label: '确定',
+          onPressed: () => Navigator.of(context).pop(_selectedDate),
         ),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.lg,
-          AppSpace.md,
-          AppSpace.lg,
-          AppSpace.lg,
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      ],
+      children: [
+        SizedBox(
+          height: _itemExtent * 4,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Row(
-                children: [
-                  _SheetCircleButton(
-                    key: const ValueKey('todo-date-cancel'),
-                    icon: AppIcons.close,
-                    tooltip: '取消',
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      '选择截止日期',
-                      textAlign: TextAlign.center,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  _SheetCircleButton(
-                    key: const ValueKey('todo-date-confirm'),
-                    icon: AppIcons.check,
-                    tooltip: '确定日期',
-                    primary: true,
-                    onTap: () => Navigator.of(context).pop(_selectedDate),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.lg),
-              SizedBox(
-                height: _itemExtent * 4,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      height: _itemExtent,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _DateWheel(
-                            key: const ValueKey('todo-date-year-wheel'),
-                            items: [for (final year in _years) '$year年'],
-                            controller: _yearController,
-                            onSelected: _onYearChanged,
-                            semanticsLabel: '年份',
-                          ),
-                        ),
-                        Expanded(
-                          child: _DateWheel(
-                            key: const ValueKey('todo-date-month-wheel'),
-                            items: [
-                              for (var month = 1; month <= 12; month++)
-                                '$month月',
-                            ],
-                            controller: _monthController,
-                            onSelected: _onMonthChanged,
-                            semanticsLabel: '月份',
-                          ),
-                        ),
-                        Expanded(
-                          child: _DateWheel(
-                            key: const ValueKey('todo-date-day-wheel'),
-                            items: [for (final day in days) '$day日'],
-                            controller: _dayController,
-                            onSelected: _onDayChanged,
-                            semanticsLabel: '日期',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              Container(
+                height: _itemExtent,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: colors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
               ),
-              const SizedBox(height: AppSpace.md),
               Row(
                 children: [
-                  for (final (index, entry) in quick.indexed) ...[
-                    if (index > 0) const SizedBox(width: AppSpace.sm),
-                    Expanded(
-                      child: _QuickDateButton(
-                        key: entry.$2,
-                        label: entry.$1,
-                        selected: _selectedDate == _dayOnly(entry.$3),
-                        onTap: () => _jumpTo(entry.$3),
-                      ),
+                  Expanded(
+                    child: _DateWheel(
+                      key: const ValueKey('todo-date-year-wheel'),
+                      items: [for (final year in _years) '$year年'],
+                      controller: _yearController,
+                      onSelected: _onYearChanged,
+                      semanticsLabel: '年份',
                     ),
-                  ],
+                  ),
+                  Expanded(
+                    child: _DateWheel(
+                      key: const ValueKey('todo-date-month-wheel'),
+                      items: [
+                        for (var month = 1; month <= 12; month++) '$month月',
+                      ],
+                      controller: _monthController,
+                      onSelected: _onMonthChanged,
+                      semanticsLabel: '月份',
+                    ),
+                  ),
+                  Expanded(
+                    child: _DateWheel(
+                      key: const ValueKey('todo-date-day-wheel'),
+                      items: [for (final day in days) '$day日'],
+                      controller: _dayController,
+                      onSelected: _onDayChanged,
+                      semanticsLabel: '日期',
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: AppSpace.md),
+        Row(
+          children: [
+            for (final (index, entry) in quick.indexed) ...[
+              if (index > 0) const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _QuickDateButton(
+                  key: entry.$2,
+                  label: entry.$1,
+                  selected: _selectedDate == _dayOnly(entry.$3),
+                  onTap: () => _jumpTo(entry.$3),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }
@@ -310,50 +262,6 @@ class _DateWheel extends StatelessWidget {
                 ),
               );
             },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SheetCircleButton extends StatelessWidget {
-  const _SheetCircleButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.primary = false,
-    super.key,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Tooltip(
-      message: tooltip,
-      child: Pressable(
-        onTap: onTap,
-        semanticLabel: tooltip,
-        borderRadius: BorderRadius.circular(20),
-        color: primary ? colors.accent : colors.surfaceMuted,
-        pressedColor: primary
-            ? Color.alphaBlend(
-                colors.onAccent.withValues(alpha: 0.16),
-                colors.accent,
-              )
-            : context.buttonSurface,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(
-            icon,
-            size: 20,
-            color: primary ? colors.onAccent : colors.ink,
           ),
         ),
       ),

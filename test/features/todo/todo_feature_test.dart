@@ -249,7 +249,7 @@ void main() {
     expect(todoTop, closeTo(profileTop, 0.1));
   });
 
-  testWidgets('待办添加按钮在右下角并打开独立的新建页面', (tester) async {
+  testWidgets('待办添加按钮在右下角并打开新建抽屉', (tester) async {
     await _bootSchedule(tester);
     await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
@@ -264,13 +264,7 @@ void main() {
     expect(find.byKey(const ValueKey('todo-edit-scroll')), findsOneWidget);
     expect(find.text('新建待办'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-title-field')), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.byKey(const ValueKey('todo-save-button')),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('todo-save-button')), findsOneWidget);
   });
 
   testWidgets('待办日期抽屉支持滚轮与快捷日期，确认后回填', (tester) async {
