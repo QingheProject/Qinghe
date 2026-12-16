@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
+import 'package:qinghe_app/app/widgets/strike_text.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
@@ -226,6 +227,17 @@ void main() {
     await tester.tap(find.byKey(ValueKey('todo-toggle-$id')));
     await tester.pumpAndSettle();
     expect(repo.items.single.done, isTrue);
+    expect(
+      tester
+          .widget<StrikeText>(
+            find.descendant(
+              of: find.byKey(ValueKey('todo-tile-$id')),
+              matching: find.byType(StrikeText),
+            ),
+          )
+          .struck,
+      isTrue,
+    );
     expect(
       find.byKey(const ValueKey('todo-section-completed')),
       findsOneWidget,

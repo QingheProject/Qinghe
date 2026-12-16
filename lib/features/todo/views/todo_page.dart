@@ -11,6 +11,7 @@ import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
+import 'package:qinghe_app/app/widgets/strike_text.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/todo/views/todo_edit_page.dart';
@@ -930,10 +931,11 @@ class _TodoTile extends StatelessWidget {
                               ),
                             ],
                             Expanded(
-                              child: Text(
+                              child: StrikeText(
                                 item.title,
                                 maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                                struck: item.done,
+                                strikeColor: colors.inkFaint,
                                 style: text.bodyMedium?.copyWith(
                                   color: item.done
                                       ? colors.inkFaint
@@ -941,10 +943,6 @@ class _TodoTile extends StatelessWidget {
                                   fontWeight: item.done
                                       ? FontWeight.w400
                                       : FontWeight.w500,
-                                  decoration: item.done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  decorationColor: colors.inkFaint,
                                 ),
                               ),
                             ),

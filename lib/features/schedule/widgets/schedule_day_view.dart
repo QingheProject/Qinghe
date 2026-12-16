@@ -8,6 +8,7 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
+import 'package:qinghe_app/app/widgets/strike_text.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
 import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
@@ -795,16 +796,14 @@ class _DayTodoStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
+                  child: StrikeText(
                     first.title,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    struck: first.done,
+                    strikeColor: colors.inkFaint,
                     style: text.labelSmall?.copyWith(
                       color: first.done ? colors.inkFaint : colors.ink,
                       fontWeight: FontWeight.w600,
-                      decoration: first.done
-                          ? TextDecoration.lineThrough
-                          : null,
                     ),
                   ),
                 ),
