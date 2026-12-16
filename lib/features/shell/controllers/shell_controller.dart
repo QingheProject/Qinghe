@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
 
 class ShellController extends GetxController {
   static const _navigation = MethodChannel('dev.qinghe.qinghe_app/navigation');
@@ -15,7 +14,6 @@ class ShellController extends GetxController {
   late final PageController pageController = PageController(
     onAttach: (_) => pageController.jumpToPage(currentIndex.value),
   );
-  Object? _activeSelection;
 
   bool get _usesNativeNavigation =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -50,41 +48,20 @@ class ShellController extends GetxController {
     Get.until(
       (route) => route.settings.name == AppRoutes.shell || route.isFirst,
     );
-    await selectSection(index, animate: false);
+    await selectSection(index);
   }
 
-  /// 切换目标时中断当前横移动画，以最近一次选择为准。
-  Future<void> selectSection(int index, {bool animate = true}) async {
-    if (animate && currentIndex.value == index) return;
+  /// 切换目标页面；导航栏切换不播放横向移动动画。
+  Future<void> selectSection(int index) async {
+    if (currentIndex.value == index) return;
     currentIndex.value = index;
     if (!pageController.hasClients) return;
-    if (!animate) {
-      _activeSelection = null;
-      pageController.jumpToPage(index);
-      return;
-    }
-
-    final selection = Object();
-    _activeSelection = selection;
-    try {
-      await pageController.animateToPage(
-        index,
-        duration: AppMotion.medium,
-        curve: AppMotion.emphasized,
-      );
-    } finally {
-      if (identical(_activeSelection, selection)) {
-        _activeSelection = null;
-        // 用户手势也能中断横移，选中项以此时可见的页面为准。
-        final page = pageController.hasClients ? pageController.page : null;
-        if (page != null) currentIndex.value = page.round();
-      }
-    }
+    pageController.jumpToPage(index);
   }
 
   /// 左右滑动越过一半时同步选中项。
   void onPageChanged(int index) {
-    if (_activeSelection == null) currentIndex.value = index;
+    currentIndex.value = index;
   }
 
   @override

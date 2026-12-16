@@ -59,9 +59,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final shell = Get.find<ShellController>();
-    await shell.selectSection(3, animate: false);
+    await shell.selectSection(3);
     await tester.pump();
-    await shell.selectSection(0, animate: false);
+    await shell.selectSection(0);
     await tester.pump();
     expectHomeContent();
 

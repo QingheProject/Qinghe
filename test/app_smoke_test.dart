@@ -315,6 +315,24 @@ void main() {
     expect(shell.currentIndex.value, 1);
   });
 
+  testWidgets('底部导航切换页面立即到位，不播放横向移动', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    final shell = Get.find<ShellController>();
+
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
+    await tester.pump();
+    expect(shell.currentIndex.value, 1);
+    expect(shell.pageController.page, 1);
+
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pump();
+    expect(shell.currentIndex.value, 3);
+    expect(shell.pageController.page, 3);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('兼容旧版贴底样式，连续点击以最后一次选择为准', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
@@ -467,7 +485,7 @@ void main() {
 
   testWidgets('PageView 挂载前收到的选中项会成为首屏', (tester) async {
     final shell = ShellController();
-    await shell.selectSection(1, animate: false);
+    await shell.selectSection(1);
     await tester.pumpWidget(
       MaterialApp(
         home: PageView(
