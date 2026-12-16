@@ -233,15 +233,30 @@ class _QrScanPageState extends State<QrScanPage> {
   Widget build(BuildContext context) {
     if (!_hasScanner) {
       return Scaffold(
-        appBar: AppBar(title: const Text('扫码导入')),
-        body: const SafeArea(
-          top: false,
-          child: AppPageContent(
-            child: AppEmptyState(
-              icon: AppIcons.qrCode,
-              title: '当前平台暂不支持扫码',
-              message: '请在手机端使用首页右上角的扫码入口导入课表。',
-            ),
+        body: SafeArea(
+          child: Stack(
+            children: [
+              const AppPageContent(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 56),
+                  child: AppEmptyState(
+                    icon: AppIcons.qrCode,
+                    title: '当前平台暂不支持扫码',
+                    message: '请在手机端使用首页右上角的扫码入口导入课表。',
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.sm),
+                  child: _QrBackButton(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    dark: false,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -258,16 +273,23 @@ class _QrScanPageState extends State<QrScanPage> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('扫码导入课表'),
-      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
           preview,
           const Positioned.fill(child: _ScanOverlay()),
+          SafeArea(
+            bottom: false,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.sm),
+                child: _QrBackButton(
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -341,6 +363,40 @@ class _ScanAction extends StatelessWidget {
             icon,
             size: 22,
             color: active ? Colors.black : Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QrBackButton extends StatelessWidget {
+  const _QrBackButton({required this.onTap, this.dark = true});
+
+  final VoidCallback onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tooltip(
+      message: '返回',
+      child: Pressable(
+        key: const ValueKey('qr-scan-back'),
+        onTap: onTap,
+        semanticLabel: '返回',
+        borderRadius: BorderRadius.circular(22),
+        color: dark ? Colors.black.withValues(alpha: 0.5) : colors.surfaceMuted,
+        pressedColor: dark
+            ? Colors.white.withValues(alpha: 0.25)
+            : context.buttonSurface,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            AppIcons.arrowBack,
+            size: 21,
+            color: dark ? Colors.white : colors.ink,
           ),
         ),
       ),

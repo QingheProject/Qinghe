@@ -164,6 +164,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byKey(const ValueKey('qr-scan-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('qr-scan-torch')), findsOneWidget);
     expect(find.byKey(const ValueKey('qr-scan-gallery')), findsOneWidget);
     final torchRect = tester.getRect(
