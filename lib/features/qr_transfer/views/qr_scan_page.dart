@@ -487,26 +487,29 @@ class _ScanOverlayState extends State<_ScanOverlay>
                         _controller.value,
                       );
                       final top = progress * (_frameSize - 3);
+                      final trailHeight = math.min(64.0, top);
                       return Stack(
                         children: [
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: math.max(0, top - 64),
-                            height: 64,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    accent.withValues(alpha: 0),
-                                    accent.withValues(alpha: 0.16),
-                                  ],
+                          if (trailHeight > 0)
+                            Positioned(
+                              key: const ValueKey('qr-scan-trail'),
+                              left: 0,
+                              right: 0,
+                              top: top - trailHeight,
+                              height: trailHeight,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      accent.withValues(alpha: 0),
+                                      accent.withValues(alpha: 0.16),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                           Positioned(
                             left: 12,
                             right: 12,

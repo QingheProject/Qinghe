@@ -246,14 +246,18 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 150));
 
     final line = find.byKey(const ValueKey('qr-scan-line'));
+    final trail = find.byKey(const ValueKey('qr-scan-trail'));
     expect(line, findsOneWidget);
+    expect(trail, findsOneWidget);
     final firstTop = tester.getTopLeft(line).dy;
+    expect(tester.getRect(trail).bottom, closeTo(firstTop, 0.5));
     await tester.pump(const Duration(milliseconds: 450));
     final secondTop = tester.getTopLeft(line).dy;
     expect(secondTop, isNot(closeTo(firstTop, 0.1)));
+    expect(tester.getRect(trail).bottom, closeTo(secondTop, 0.5));
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
