@@ -220,7 +220,7 @@ class _EmptyExams extends StatelessWidget {
         title: hasTimetable ? '本学期还没有考试信息' : '导入课表后在这里查看考试',
         message: hasTimetable
             ? '在教务系统导入时会一起读取考试安排；如果当时没有读到，可以重新导入一次。'
-            : '考试安排随课表一起从教务系统读取。',
+            : '考试安排随课表一起从教务系统读取，也可用 JSON 导入课表后手动补充。',
         action: AppButton(label: '去导入课表', expand: true, onPressed: onImport),
       ),
     );

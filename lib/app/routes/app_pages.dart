@@ -11,6 +11,7 @@ import 'package:qinghe_app/features/onboarding/bindings/onboarding_binding.dart'
 import 'package:qinghe_app/features/onboarding/views/onboarding_page.dart';
 import 'package:qinghe_app/features/timetable_import/views/jwxt_import_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/school_picker_page.dart';
+import 'package:qinghe_app/features/timetable_setup/views/json_import_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/semester_config_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/student_profile_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
@@ -79,6 +80,7 @@ abstract final class AppPages {
       name: AppRoutes.timetableImport,
       page: () => TimetableImportPage(firstRun: Get.arguments == true),
     ),
+    _secondaryPage(name: AppRoutes.jsonImport, page: JsonImportPage.new),
     _secondaryPage(name: AppRoutes.reminders, page: ReminderSettingsPage.new),
     _secondaryPage(name: AppRoutes.about, page: AboutPage.new),
     _secondaryPage(

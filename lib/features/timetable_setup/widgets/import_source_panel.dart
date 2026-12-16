@@ -4,37 +4,33 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 教务导入入口与当前待导入数据。
+/// 导入方式：教务系统或粘贴 JSON，以及当前待导入数据。
 class ImportSourcePanel extends StatelessWidget {
   const ImportSourcePanel({
     required this.schoolSubtitle,
-    required this.hasSchool,
     required this.ruleCount,
+    required this.onJson,
     required this.onSchool,
-    required this.onPickSchool,
     required this.onClear,
     this.draftLabel,
     super.key,
   });
 
   final String schoolSubtitle;
-  final bool hasSchool;
-
   final int ruleCount;
 
   /// 已读取数据的来源名称。
   final String? draftLabel;
 
+  /// 打开粘贴 JSON 页面。
+  final VoidCallback? onJson;
+
   /// 使用教务系统导入。
   final VoidCallback? onSchool;
-
-  /// 打开学校列表更换学校。
-  final VoidCallback? onPickSchool;
   final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final loaded = draftLabel != null;
 
     return Column(
@@ -45,15 +41,15 @@ class ImportSourcePanel extends StatelessWidget {
           icon: AppIcons.school,
           title: '教务系统',
           subtitle: schoolSubtitle,
-          trailing: IconButton(
-            key: const ValueKey('import-pick-school'),
-            tooltip: hasSchool ? '更换学校' : '选择学校',
-            onPressed: onPickSchool,
-            icon: const Icon(AppIcons.swap, size: 18),
-            color: colors.inkMuted,
-            visualDensity: VisualDensity.compact,
-          ),
           onTap: onSchool,
+        ),
+        const SizedBox(height: AppSpace.sm),
+        _SourceButton(
+          key: const ValueKey('import-json'),
+          icon: AppIcons.code,
+          title: '粘贴 JSON',
+          subtitle: '直接输入课表 JSON，可插入模板',
+          onTap: onJson,
         ),
         if (loaded) ...[
           const SizedBox(height: AppSpace.sm),
@@ -74,7 +70,6 @@ class _SourceButton extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    required this.trailing,
     super.key,
   });
 
@@ -82,7 +77,6 @@ class _SourceButton extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
-  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +119,14 @@ class _SourceButton extends StatelessWidget {
                   ],
                 ),
               ),
-              trailing,
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpace.sm),
+                child: Icon(
+                  AppIcons.chevronRight,
+                  size: 16,
+                  color: colors.inkFaint,
+                ),
+              ),
             ],
           ),
         ),

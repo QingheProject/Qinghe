@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -99,7 +99,7 @@ void main() {
     await tester.tap(find.text('继续导入数据'));
     await tester.pumpAndSettle();
     expect(find.text('首次设置 · 2 / 3'), findsOneWidget);
-    expect(find.text('示例大学 · 暂不支持教务导入'), findsOneWidget);
+    expect(find.text('示例大学 · 需粘贴 JSON 导入'), findsOneWidget);
     await tester.tap(find.text('稍后导入'));
     await tester.pumpAndSettle();
     final persistedProfile = StudentProfileController();
@@ -186,7 +186,7 @@ void main() {
     await tester.tap(find.text('导入数据'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
-    expect(find.byKey(const ValueKey('import-json')), findsNothing);
+    expect(find.byKey(const ValueKey('import-json')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsNothing);
@@ -635,7 +635,7 @@ void main() {
 
     final jwxt = find.byKey(const ValueKey('import-jwxt'));
     expect(jwxt.hitTestable(), findsOneWidget);
-    expect(find.byKey(const ValueKey('import-json')), findsNothing);
+    expect(find.byKey(const ValueKey('import-json')), findsOneWidget);
 
     // 学期与节次已独立成页，配置与保存都在该页完成。
     await tester.tap(find.text('下一步'));
@@ -1083,6 +1083,27 @@ void main() {
     expect(find.text('周六'), findsNothing);
 
     expect(find.byKey(const ValueKey('schedule-appearance-preview')), findsOne);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('导入数据页可用粘贴 JSON 读取课表', (tester) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('onboarding_completed', true);
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+
+    Get.to<void>(() => const TimetableImportPage());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('import-pick-school')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('import-json')));
+    await tester.pumpAndSettle();
+    expect(find.text('粘贴 JSON'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('json-insert-template')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('json-import-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('JSON · 已读取 1 条安排'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

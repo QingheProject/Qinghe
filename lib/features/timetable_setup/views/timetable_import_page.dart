@@ -9,6 +9,8 @@ import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/data/import/jwxt/jwxt_import_draft.dart';
+import 'package:qinghe_app/data/import/timetable_import.dart';
+import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:qinghe_app/data/sources/school_registry.dart';
 import 'package:qinghe_app/features/timetable_setup/views/semester_config_page.dart';
@@ -28,10 +30,39 @@ class TimetableImportPage extends StatefulWidget {
 class _TimetableImportPageState extends State<TimetableImportPage> {
   final _repository = Get.find<LocalTimetableRepository>();
   final _profile = Get.find<StudentProfileController>();
-  JwxtImportDraft? _draft;
+  TimetableImport? _draft;
+  String? _sourceLabel;
+  List<TimetableExam> _exams = const [];
+  String _examIssue = '';
   bool _busy = false;
 
-  void _clearDraft() => setState(() => _draft = null);
+  void _applyJson(TimetableImport draft) => setState(() {
+    _draft = draft;
+    _sourceLabel = 'JSON';
+    // 粘贴的 JSON 不带考试，避免把上一次读取的考试混进新学期。
+    _exams = const [];
+    _examIssue = '';
+  });
+
+  void _clearDraft() => setState(() {
+    _draft = null;
+    _sourceLabel = null;
+    _exams = const [];
+    _examIssue = '';
+  });
+
+  /// 打开粘贴 JSON 的页面。
+  Future<void> _openJson() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await Get.toNamed<Object?>(AppRoutes.jsonImport);
+      if (!mounted || result is! TimetableImport) return;
+      _applyJson(result);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   /// 打开学校列表选择学校；选中后写回个人信息。
   Future<void> _pickSchool() async {
@@ -54,7 +85,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
     }
     final source = SchoolRegistry.forSchool(school);
     if (source == null || !source.isAvailable) {
-      showAppToast(context, '当前无法从该学校导入，可先设置学期，再手动添加课程。');
+      showAppToast(context, '该学校尚未开放教务导入，请改用 JSON 粘贴导入。');
       return;
     }
     // 路由按 void 注册，这里取通用返回值再自行校验，避免与路由泛型耦合。
@@ -63,14 +94,19 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
       arguments: source,
     );
     if (!mounted || result is! JwxtImportDraft) return;
-    setState(() => _draft = result);
+    setState(() {
+      _draft = result.table;
+      _exams = result.exams;
+      _examIssue = result.examIssue;
+      _sourceLabel = '教务系统';
+    });
   }
 
   String get _schoolSubtitle {
     final school = _profile.school.trim();
     if (school.isEmpty) return '请先选择学校';
     final source = SchoolRegistry.forSchool(school);
-    if (source == null) return '$school · 暂不支持教务导入';
+    if (source == null) return '$school · 需粘贴 JSON 导入';
     if (!source.isVerified) return '$school · 正在验证';
     if (!source.runsOnThisPlatform) return '$school · 当前平台暂未开放';
     return '$school · ${source.hasGrades ? '课表、考试与成绩' : '读取学校课表'}';
@@ -84,11 +120,11 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
       final saved = await Get.toNamed<Object?>(
         AppRoutes.semesterConfig,
         arguments: SemesterConfigArgs(
-          draft: _draft?.table,
-          label: _draft == null ? null : '教务系统',
+          draft: _draft,
+          label: _sourceLabel,
           firstRun: widget.firstRun,
-          exams: _draft?.exams ?? const [],
-          examIssue: _draft?.examIssue ?? '',
+          exams: _exams,
+          examIssue: _examIssue,
         ),
       );
       if (!mounted) return;
@@ -116,7 +152,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
     final draft = _draft;
     return SetupPage(
       title: '导入数据',
-      description: '从已支持的学校教务系统读取课表、考试和成绩。',
+      description: '从教务系统读取课表、考试和成绩，或粘贴 JSON 导入课表。',
       step: widget.firstRun ? 1 : null,
       stepCount: 3,
       actions: [
@@ -135,11 +171,10 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
         Obx(
           () => ImportSourcePanel(
             schoolSubtitle: _schoolSubtitle,
-            hasSchool: _profile.school.trim().isNotEmpty,
-            draftLabel: draft == null ? null : '教务系统',
-            ruleCount: draft?.table.rules.length ?? 0,
+            draftLabel: _sourceLabel,
+            ruleCount: draft?.rules.length ?? 0,
+            onJson: _busy ? null : _openJson,
             onSchool: _busy ? null : _openJwxt,
-            onPickSchool: _busy ? null : _pickSchool,
             onClear: _busy ? null : _clearDraft,
           ),
         ),
