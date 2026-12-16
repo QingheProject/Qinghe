@@ -11,7 +11,6 @@ import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
-import 'package:qinghe_app/services/todo_completion_sound.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _now = DateTime.now();
@@ -300,10 +299,17 @@ void main() {
     expect(repo.items.single.date, expected);
   });
 
-  testWidgets('勾选完成待办会触发提示音，取消完成不触发', (tester) async {
-    var plays = 0;
-    TodoCompletionSound.debugPlay = () async => plays++;
-    addTearDown(() => TodoCompletionSound.debugPlay = null);
+  testWidgets('勾选完成待办会触发震动，取消完成不触发', (tester) async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          calls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
 
     await _bootSchedule(tester);
     await tester.tap(find.byKey(const ValueKey('nav-todo')));
@@ -320,15 +326,23 @@ void main() {
 
     final repo = Get.find<LocalTodoRepository>();
     final id = repo.items.single.id;
+    calls.clear();
     await tester.tap(find.byKey(ValueKey('todo-toggle-$id')));
     await tester.pumpAndSettle();
 
     expect(repo.items.single.done, isTrue);
-    expect(plays, 1);
+    expect(
+      calls.where((call) => call.method == 'HapticFeedback.vibrate'),
+      hasLength(1),
+    );
+    calls.clear();
     await tester.tap(find.byKey(ValueKey('todo-toggle-$id')));
     await tester.pumpAndSettle();
     expect(repo.items.single.done, isFalse);
-    expect(plays, 1);
+    expect(
+      calls.where((call) => call.method == 'HapticFeedback.vibrate'),
+      isEmpty,
+    );
     expect(tester.takeException(), isNull);
   });
 }

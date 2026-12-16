@@ -14,7 +14,7 @@ import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/todo/widgets/todo_editor_sheet.dart';
-import 'package:qinghe_app/services/todo_completion_sound.dart';
+import 'package:qinghe_app/services/todo_completion_feedback.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -96,7 +96,7 @@ class _TodoPageState extends State<TodoPage> {
   void _toggleTodo(LocalTodoRepository repo, TodoItem item) {
     final wasDone = item.done;
     repo.toggle(item.id);
-    if (!wasDone) unawaited(TodoCompletionSound.play());
+    if (!wasDone) unawaited(TodoCompletionFeedback.trigger());
   }
 
   @override

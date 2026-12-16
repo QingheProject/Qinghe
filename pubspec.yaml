@@ -46,7 +46,6 @@ dependencies:
   font_awesome_flutter: ^10.12.0
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.1
-  audioplayers: ^6.7.1
 
 dev_dependencies:
   flutter_test:
@@ -74,7 +73,6 @@ flutter:
     - assets/images/profile_cover_qinghe.png
     - assets/images/profile_cover_dawn.png
     - assets/images/profile_cover_night.png
-    - assets/audio/todo_complete.wav
 
   # To add assets to your application, add an assets section, like this:
   # assets:
