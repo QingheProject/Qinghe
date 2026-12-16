@@ -74,8 +74,14 @@ class LocalTodoRepository {
     final text = title.trim();
     if (text.isEmpty) return null;
     final now = DateTime.now();
+    // 连续快速添加时微秒可能相同，保证编号唯一。
+    final stamp = '${now.microsecondsSinceEpoch}';
+    var id = stamp;
+    for (var suffix = 1; _items.any((item) => item.id == id); suffix++) {
+      id = '$stamp-$suffix';
+    }
     final item = TodoItem(
-      id: '${now.microsecondsSinceEpoch}',
+      id: id,
       title: text,
       date: date == null ? null : DateTime(date.year, date.month, date.day),
       time: time.trim(),
