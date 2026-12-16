@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/todo/widgets/todo_editor_sheet.dart';
+import 'package:qinghe_app/services/todo_completion_sound.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -89,6 +91,12 @@ class _TodoPageState extends State<TodoPage> {
           ),
         ),
       );
+  }
+
+  void _toggleTodo(LocalTodoRepository repo, TodoItem item) {
+    final wasDone = item.done;
+    repo.toggle(item.id);
+    if (!wasDone) unawaited(TodoCompletionSound.play());
   }
 
   @override
@@ -253,7 +261,7 @@ class _TodoPageState extends State<TodoPage> {
                               _TodoDismissible(
                                 item: item,
                                 today: today,
-                                onToggle: () => repo.toggle(item.id),
+                                onToggle: () => _toggleTodo(repo, item),
                                 onToggleImportant: () =>
                                     repo.toggleImportant(item.id),
                                 onDelete: () => _deleteTodo(repo, item),
@@ -292,7 +300,7 @@ class _TodoPageState extends State<TodoPage> {
                               item: item,
                               today: today,
                               showDate: true,
-                              onToggle: () => repo.toggle(item.id),
+                              onToggle: () => _toggleTodo(repo, item),
                               onToggleImportant: () =>
                                   repo.toggleImportant(item.id),
                               onDelete: () => _deleteTodo(repo, item),
