@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
-import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
@@ -99,9 +98,7 @@ void main() {
   testWidgets('添加待办后同步显示在周课表和日课表', (tester) async {
     await _bootSchedule(tester);
 
-    await tester.tap(find.byKey(const ValueKey('schedule-settings-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('schedule-settings-todos')));
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
     expect(find.text('待办'), findsWidgets);
 
@@ -117,7 +114,7 @@ void main() {
     expect(find.text('准备课堂展示'), findsOneWidget);
     expect(Get.find<LocalTodoRepository>().on(_today).single.title, '准备课堂展示');
 
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
     await tester.pumpAndSettle();
 
     final dayKey = '${_today.year}${_today.month}${_today.day}';
@@ -158,9 +155,16 @@ void main() {
     expect(feedback, isEmpty);
   });
 
-  testWidgets('待办页路由可直接打开', (tester) async {
+  testWidgets('课表设置不再提供待办入口，待办只在主导航打开', (tester) async {
     await _bootSchedule(tester);
-    Get.toNamed<void>(AppRoutes.todos);
+    await tester.tap(find.byKey(const ValueKey('schedule-settings-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('schedule-settings-todos')), findsNothing);
+    expect(find.text('待办事项'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-scroll')), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-add-button')), findsOneWidget);
@@ -170,6 +174,19 @@ void main() {
     final decoration = overview.decoration as BoxDecoration;
     expect(decoration.gradient, isNull);
     expect(decoration.color, isNotNull);
+  });
+
+  testWidgets('课表里的待办标记会切回主导航的待办标签', (tester) async {
+    await _bootSchedule(tester);
+    final repo = Get.find<LocalTodoRepository>();
+    await repo.add(title: '写作业', date: _today);
+    await tester.pumpAndSettle();
+
+    final dayKey = '${_today.year}${_today.month}${_today.day}';
+    await tester.tap(find.byKey(ValueKey('schedule-todo-day-$dayKey')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('todo-scroll')), findsOneWidget);
+    expect(find.text('写作业'), findsOneWidget);
   });
 
   testWidgets('待办页支持筛选、重要标记与滑动删除撤销', (tester) async {

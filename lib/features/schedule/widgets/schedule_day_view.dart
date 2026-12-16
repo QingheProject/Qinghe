@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
@@ -16,6 +15,7 @@ import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/home/widgets/lesson_sheet.dart';
 import 'package:qinghe_app/features/schedule/controllers/schedule_controller.dart';
 import 'package:qinghe_app/features/schedule/widgets/exam_sheet.dart';
+import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -777,7 +777,9 @@ class _DayTodoStrip extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(_railCenter + 12, 0, 20, 6),
         child: Pressable(
-          onTap: () => Get.toNamed<void>(AppRoutes.todos),
+          onTap: () => Get.find<ShellController>().selectSection(
+            ShellController.todoSection,
+          ),
           semanticLabel: '${date.month}月${date.day}日，${todos.length}项待办，打开待办',
           borderRadius: BorderRadius.circular(AppRadius.sm),
           color: colors.accentSoft,

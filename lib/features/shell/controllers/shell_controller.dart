@@ -8,6 +8,10 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 
 class ShellController extends GetxController {
   static const _navigation = MethodChannel('dev.qinghe.qinghe_app/navigation');
+
+  /// 底栏中待办页的下标。
+  static const todoSection = 2;
+
   final currentIndex = 0.obs;
 
   /// 三个主页面左右排列，可直接滑动切换。
@@ -41,7 +45,7 @@ class ShellController extends GetxController {
     final index = switch (section) {
       'today' => 0,
       'schedule' => 1,
-      'todo' => 2,
+      'todo' => todoSection,
       _ => null,
     };
     if (index == null) return;

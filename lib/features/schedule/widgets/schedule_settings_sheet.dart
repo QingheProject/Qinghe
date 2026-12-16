@@ -5,7 +5,6 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
-import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 
 /// 课表设置抽屉：把与课表相关的设置集中在这里，不再散落到别处。
 Future<void> showScheduleSettingsSheet(BuildContext context) {
@@ -24,12 +23,6 @@ class _SettingsSheet extends StatelessWidget {
         ? Get.find<LocalTimetableRepository>()
         : null;
     final exams = repository?.active?.exams.length ?? 0;
-    final todos = Get.isRegistered<LocalTodoRepository>()
-        ? Get.find<LocalTodoRepository>()
-        : null;
-    final pendingTodos = todos == null
-        ? 0
-        : todos.items.where((item) => !item.done).length;
 
     void open(String route) {
       Navigator.of(context).pop();
@@ -76,13 +69,6 @@ class _SettingsSheet extends StatelessWidget {
               title: '考试信息',
               subtitle: exams == 0 ? '尚未读取考试安排' : '$exams 场考试',
               onTap: () => open(AppRoutes.exams),
-            ),
-            AppListRow(
-              key: const ValueKey('schedule-settings-todos'),
-              icon: AppIcons.todo,
-              title: '待办事项',
-              subtitle: pendingTodos == 0 ? '暂无待完成事项' : '$pendingTodos 项待完成',
-              onTap: () => open(AppRoutes.todos),
             ),
           ],
         ),

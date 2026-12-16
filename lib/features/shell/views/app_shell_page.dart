@@ -15,7 +15,7 @@ class AppShellPage extends GetView<ShellController> {
   static const _pages = <Widget>[
     HomePage(),
     SchedulePage(),
-    TodoPage(embedded: true),
+    TodoPage(),
     ProfilePage(),
   ];
 

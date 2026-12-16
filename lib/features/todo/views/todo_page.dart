@@ -51,12 +51,9 @@ int _comparePending(TodoItem left, TodoItem right) {
 
 enum _TodoFilter { all, active, completed }
 
-/// 待办页：添加、完成、删除与筛选待办；数据同步到周 / 日课表。
+/// 待办页（主导航的待办标签）：添加、完成、删除与筛选待办；数据同步到周 / 日课表。
 class TodoPage extends StatefulWidget {
-  const TodoPage({this.embedded = false, super.key});
-
-  /// 作为底栏页面时使用页面内标题，不再套一层 AppBar。
-  final bool embedded;
+  const TodoPage({super.key});
 
   @override
   State<TodoPage> createState() => _TodoPageState();
@@ -156,26 +153,10 @@ class _TodoPageState extends State<TodoPage> {
   @override
   Widget build(BuildContext context) {
     final repo = Get.find<LocalTodoRepository>();
-    if (widget.embedded) {
-      return SafeArea(
-        bottom: false,
-        child: _pageStack(context, repo, embedded: true),
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(title: const Text('待办')),
-      body: SafeArea(
-        top: false,
-        child: _pageStack(context, repo, embedded: false),
-      ),
-    );
+    return SafeArea(bottom: false, child: _pageStack(context, repo));
   }
 
-  Widget _pageStack(
-    BuildContext context,
-    LocalTodoRepository repo, {
-    required bool embedded,
-  }) {
+  Widget _pageStack(BuildContext context, LocalTodoRepository repo) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
       children: [
@@ -191,13 +172,11 @@ class _TodoPageState extends State<TodoPage> {
                 bottom: bottomInset + 104,
               ),
               children: [
-                if (embedded) ...[
-                  AppPageHeader(
-                    title: '待办',
-                    titleKey: const ValueKey('todo-page-title'),
-                  ),
-                  const SizedBox(height: AppSpace.xl),
-                ],
+                AppPageHeader(
+                  title: '待办',
+                  titleKey: const ValueKey('todo-page-title'),
+                ),
+                const SizedBox(height: AppSpace.xl),
                 _buildBody(context, repo),
               ],
             ),

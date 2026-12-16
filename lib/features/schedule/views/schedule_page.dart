@@ -27,6 +27,7 @@ import 'package:qinghe_app/features/schedule/widgets/schedule_period_label.dart'
 import 'package:qinghe_app/features/schedule/widgets/schedule_settings_sheet.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_view_switcher.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_week_sheet.dart';
+import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -630,7 +631,9 @@ class _WeekTodoBar extends StatelessWidget {
               child: Center(
                 child: Pressable(
                   key: const ValueKey('schedule-todo-entry'),
-                  onTap: () => Get.toNamed<void>(AppRoutes.todos),
+                  onTap: () => Get.find<ShellController>().selectSection(
+                    ShellController.todoSection,
+                  ),
                   semanticLabel: '打开待办',
                   borderRadius: BorderRadius.circular(AppRadius.xs),
                   child: Padding(
@@ -687,7 +690,9 @@ class _WeekTodoBadge extends StatelessWidget {
     return Center(
       child: Pressable(
         key: ValueKey('schedule-todo-day-${day.year}${day.month}${day.day}'),
-        onTap: () => Get.toNamed<void>(AppRoutes.todos),
+        onTap: () => Get.find<ShellController>().selectSection(
+          ShellController.todoSection,
+        ),
         semanticLabel:
             '${day.month}月${day.day}日，${items.length}项待办'
             '${allDone ? '，已全部完成' : ''}',
