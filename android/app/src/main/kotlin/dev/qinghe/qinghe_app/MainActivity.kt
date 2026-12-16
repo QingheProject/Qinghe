@@ -15,6 +15,9 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dev.qinghe.qinghe_app.widgets.TimetableWidgetBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -87,6 +90,15 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "dev.qinghe.qinghe_app/system_ui")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setStatusBarVisible") {
+                    setStatusBarVisible(call.arguments as? Boolean ?: true)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         channel = MethodChannel(messenger, channelName)
             .apply {
                 setMethodCallHandler { call, result ->
@@ -138,6 +150,18 @@ class MainActivity : FlutterActivity() {
             false
         } catch (_: SecurityException) {
             false
+        }
+    }
+
+    /** 扫码页进入时隐藏状态栏，离开时恢复；底部导航栏保持可见。 */
+    private fun setStatusBarVisible(visible: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (visible) {
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.statusBars())
         }
     }
 

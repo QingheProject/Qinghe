@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -18,6 +19,19 @@ import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/import/timetable_qr_codec.dart';
 import 'package:qinghe_app/data/repositories/local_timetable_repository.dart';
 import 'package:qinghe_app/services/notifications/course_notifications.dart';
+
+const _systemUiChannel = MethodChannel('dev.qinghe.qinghe_app/system_ui');
+
+Future<void> _setStatusBarVisible(bool visible) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await _systemUiChannel.invokeMethod<void>('setStatusBarVisible', visible);
+  } on MissingPluginException {
+    // 测试环境没有注册原生通道时忽略。
+  } on PlatformException {
+    // 原生侧不可用时保持当前状态。
+  }
+}
 
 /// 扫描课表二维码并导入。
 class QrScanPage extends StatefulWidget {
@@ -61,6 +75,7 @@ class _QrScanPageState extends State<QrScanPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(_setStatusBarVisible(false));
     if (widget.scannerBuilder == null && _cameraSupported) {
       _controller = MobileScannerController(
         formats: const [BarcodeFormat.qrCode],
@@ -71,6 +86,7 @@ class _QrScanPageState extends State<QrScanPage> {
 
   @override
   void dispose() {
+    unawaited(_setStatusBarVisible(true));
     final controller = _controller;
     if (controller != null) {
       controller.dispose();
@@ -249,7 +265,10 @@ class _QrScanPageState extends State<QrScanPage> {
               Align(
                 alignment: Alignment.topLeft,
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.sm),
+                  padding: const EdgeInsets.only(
+                    top: AppSpace.md,
+                    left: AppSpace.sm,
+                  ),
                   child: _QrBackButton(
                     onTap: () => Navigator.of(context).maybePop(),
                     dark: false,
@@ -278,17 +297,10 @@ class _QrScanPageState extends State<QrScanPage> {
         children: [
           preview,
           const Positioned.fill(child: _ScanOverlay()),
-          SafeArea(
-            bottom: false,
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.sm),
-                child: _QrBackButton(
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-            ),
+          Positioned(
+            top: AppSpace.md,
+            left: AppSpace.sm,
+            child: _QrBackButton(onTap: () => Navigator.of(context).maybePop()),
           ),
           Positioned(
             left: 0,
@@ -385,17 +397,17 @@ class _QrBackButton extends StatelessWidget {
         key: const ValueKey('qr-scan-back'),
         onTap: onTap,
         semanticLabel: '返回',
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         color: dark ? Colors.black.withValues(alpha: 0.5) : colors.surfaceMuted,
         pressedColor: dark
             ? Colors.white.withValues(alpha: 0.25)
             : context.buttonSurface,
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 36,
+          height: 36,
           child: Icon(
             AppIcons.arrowBack,
-            size: 21,
+            size: 18,
             color: dark ? Colors.white : colors.ink,
           ),
         ),

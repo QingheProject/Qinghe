@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
@@ -255,5 +256,41 @@ void main() {
     expect(secondTop, isNot(closeTo(firstTop, 0.1)));
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('进入扫码页隐藏状态栏，离开时恢复', (tester) async {
+    final calls = <bool>[];
+    const channel = MethodChannel('dev.qinghe.qinghe_app/system_ui');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'setStatusBarVisible') {
+            calls.add(call.arguments as bool);
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          home: QrScanPage(
+            scannerBuilder: (context, onDetected) =>
+                const ColoredBox(color: Colors.black),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(calls, [false]);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(calls, [false, true]);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
