@@ -249,7 +249,6 @@ class _TodoPageState extends State<TodoPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TodoOverview(all: items, today: today),
-          const SizedBox(height: AppSpace.lg),
           _TodoFilterBar(
             filter: _filter,
             counts: counts,
@@ -257,11 +256,7 @@ class _TodoPageState extends State<TodoPage> {
           ),
           const SizedBox(height: AppSpace.md),
           if (items.isEmpty)
-            const AppEmptyState(
-              icon: AppIcons.todo,
-              title: '还没有待办',
-              message: '把要做的事记进来，它会同步出现在对应日期的周课表和日课表里。',
-            )
+            const _InlineEmpty(icon: AppIcons.todo, title: '还没有待办')
           else if (emptyByFilter)
             _InlineEmpty(
               icon: _filter == _TodoFilter.completed
@@ -269,8 +264,8 @@ class _TodoPageState extends State<TodoPage> {
                   : AppIcons.todo,
               title: _filter == _TodoFilter.completed ? '还没有已完成事项' : '没有待完成的事项',
               message: _filter == _TodoFilter.completed
-                  ? '完成一条待办后，它会出现在这里。'
-                  : '今天的待办都处理完了，可以休息一下。',
+                  ? '完成一条待办后会出现在这里。'
+                  : '都做完了。',
             )
           else ...[
             if (pendingVisible || _filter == _TodoFilter.active) ...[
@@ -413,15 +408,6 @@ class _TodoOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final text = Theme.of(context).textTheme;
-    final todays = [
-      for (final item in all)
-        if (item.day == today) item,
-    ];
-    final done = todays.where((item) => item.done).length;
-    final total = todays.length;
-    final pending = total - done;
-    final ratio = total == 0 ? 0.0 : done / total;
     final monday = today.subtract(Duration(days: today.weekday - 1));
     final weekDays = [
       for (var index = 0; index < 7; index++)
@@ -431,112 +417,40 @@ class _TodoOverview extends StatelessWidget {
         .map((day) => all.where((item) => item.day == day).length)
         .fold<int>(0, math.max);
 
-    final title = total == 0
-        ? '今天还没有待办'
-        : pending == 0
-        ? '今天的待办全部完成'
-        : '今天还有 $pending 件待办';
+    final rhythm = Padding(
+      key: const ValueKey('todo-week-rhythm'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final day in weekDays)
+            Expanded(
+              child: _WeekRhythmDay(
+                day: day,
+                today: today,
+                count: all.where((item) => item.day == day).length,
+                maxCount: maxCount,
+              ),
+            ),
+        ],
+      ),
+    );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: DecoratedBox(
-        key: const ValueKey('todo-overview-card'),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: colors.line.withValues(alpha: 0.6)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '今天 · ${today.month}月${today.day}日 · '
-                          '周${_weekdays[today.weekday - 1]}',
-                          style: text.labelSmall?.copyWith(
-                            color: colors.inkMuted,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          title,
-                          key: const ValueKey('todo-overview-title'),
-                          style: text.titleLarge?.copyWith(
-                            color: colors.ink,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          total == 0 ? '把要做的事放进今天的节奏' : '已完成 $done / $total 件',
-                          style: text.bodySmall?.copyWith(
-                            color: colors.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  SizedBox(
-                    width: 58,
-                    height: 58,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 58,
-                          height: 58,
-                          child: CircularProgressIndicator(
-                            value: ratio,
-                            strokeWidth: 5,
-                            backgroundColor: colors.surface.withValues(
-                              alpha: 0.7,
-                            ),
-                            color: colors.accent,
-                          ),
-                        ),
-                        if (total > 0 && pending == 0)
-                          Icon(AppIcons.check, size: 22, color: colors.accent)
-                        else
-                          Text(
-                            total == 0 ? '—' : '${(ratio * 100).round()}%',
-                            style: text.labelSmall?.copyWith(
-                              color: colors.ink,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final day in weekDays)
-                    Expanded(
-                      child: _WeekRhythmDay(
-                        day: day,
-                        today: today,
-                        count: all.where((item) => item.day == day).length,
-                        maxCount: maxCount,
-                      ),
-                    ),
-                ],
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: DecoratedBox(
+          key: const ValueKey('todo-overview-card'),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: colors.line.withValues(alpha: 0.6)),
           ),
+          child: rhythm,
         ),
       ),
     );
@@ -785,15 +699,11 @@ class _TodoSectionHeader extends StatelessWidget {
 }
 
 class _InlineEmpty extends StatelessWidget {
-  const _InlineEmpty({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
+  const _InlineEmpty({required this.icon, required this.title, this.message});
 
   final IconData icon;
   final String title;
-  final String message;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -814,12 +724,14 @@ class _InlineEmpty extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.md),
           Text(title, style: text.titleMedium, textAlign: TextAlign.center),
-          const SizedBox(height: 4),
-          Text(
-            message,
-            style: text.bodySmall?.copyWith(color: colors.inkMuted),
-            textAlign: TextAlign.center,
-          ),
+          if (message case final message?) ...[
+            const SizedBox(height: 4),
+            Text(
+              message,
+              style: text.bodySmall?.copyWith(color: colors.inkMuted),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ],
       ),
     );

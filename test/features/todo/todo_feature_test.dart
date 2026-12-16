@@ -169,12 +169,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('todo-scroll')), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-add-button')), findsOneWidget);
-    final overview = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('todo-overview-card')),
-    );
-    final decoration = overview.decoration as BoxDecoration;
-    expect(decoration.gradient, isNull);
-    expect(decoration.color, isNotNull);
+    expect(find.text('今天还没有待办'), findsNothing);
+    expect(find.text('把要做的事放进今天的节奏'), findsNothing);
+    // 没有待办时顶部日期卡片照常显示，并且带底色。
+    expect(find.byKey(const ValueKey('todo-overview-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-week-rhythm')), findsOneWidget);
   });
 
   testWidgets('课表里的待办标记会切回主导航的待办标签', (tester) async {
@@ -214,6 +213,10 @@ void main() {
     final id = repo.items.single.id;
     expect(repo.items.single.important, isTrue);
     expect(find.byKey(ValueKey('todo-important-$id')), findsOneWidget);
+    // 有待办时卡片只保留一周节奏，不再显示文字与进度环。
+    expect(find.byKey(const ValueKey('todo-overview-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-overview-title')), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('todo-filter-active')));
     await tester.pumpAndSettle();
