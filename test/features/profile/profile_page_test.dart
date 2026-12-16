@@ -240,6 +240,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('我的页背景图占据上半屏并向底部渐隐', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(430, 1200);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-profile')));
+    await tester.pumpAndSettle();
+
+    final backdrop = find.byKey(const ValueKey('profile-backdrop'));
+    expect(backdrop, findsOneWidget);
+    final rect = tester.getRect(backdrop);
+    expect(rect.top, 0);
+    expect(rect.height, closeTo(600, 30));
+    expect(tester.widget<ShaderMask>(backdrop).blendMode, BlendMode.dstIn);
+    expect(
+      find.descendant(
+        of: backdrop,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName.contains('profile_cover_'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('我的页显示图库头像与背景，编辑页提供头像裁剪入口', (tester) async {
     final imagePath = File(
       'assets/images/profile_cover_dawn.png',

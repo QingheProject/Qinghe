@@ -12,12 +12,14 @@ class AppPageHeader extends StatelessWidget {
     required this.title,
     this.titleKey,
     this.trailing,
+    this.titleColor,
     super.key,
   });
 
   final String title;
   final Key? titleKey;
   final Widget? trailing;
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,9 @@ class AppPageHeader extends StatelessWidget {
             child: Text(
               title,
               key: titleKey,
-              style: Theme.of(context).textTheme.displaySmall,
+              style: Theme.of(
+                context,
+              ).textTheme.displaySmall?.copyWith(color: titleColor),
             ),
           ),
         ),
