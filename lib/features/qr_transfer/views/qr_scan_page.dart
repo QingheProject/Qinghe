@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
+import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
@@ -265,35 +267,7 @@ class _QrScanPageState extends State<QrScanPage> {
         fit: StackFit.expand,
         children: [
           preview,
-          IgnorePointer(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 236,
-                    height: 236,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.86),
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.lg),
-                  const Text(
-                    '将课表二维码放入框内',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const Positioned.fill(child: _ScanOverlay()),
           Positioned(
             left: 0,
             right: 0,
@@ -309,20 +283,20 @@ class _QrScanPageState extends State<QrScanPage> {
                 ),
                 child: Wrap(
                   alignment: WrapAlignment.center,
-                  spacing: AppSpace.md,
+                  spacing: AppSpace.xxl * 2,
                   runSpacing: AppSpace.sm,
                   children: [
                     _ScanAction(
                       key: const ValueKey('qr-scan-torch'),
                       icon: AppIcons.flash,
-                      label: _torchOn ? '关闭闪光灯' : '打开闪光灯',
+                      tooltip: _torchOn ? '关闭闪光灯' : '打开闪光灯',
                       active: _torchOn,
                       onTap: _handling ? null : _toggleTorch,
                     ),
                     _ScanAction(
                       key: const ValueKey('qr-scan-gallery'),
                       icon: AppIcons.gallery,
-                      label: _picking ? '识别中…' : '从图库选择',
+                      tooltip: _picking ? '识别中…' : '从图库选择',
                       onTap: _handling || _picking ? null : _pickFromGallery,
                     ),
                   ],
@@ -339,45 +313,250 @@ class _QrScanPageState extends State<QrScanPage> {
 class _ScanAction extends StatelessWidget {
   const _ScanAction({
     required this.icon,
-    required this.label,
+    required this.tooltip,
     required this.onTap,
     this.active = false,
     super.key,
   });
 
   final IconData icon;
-  final String label;
+  final String tooltip;
   final VoidCallback? onTap;
   final bool active;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: label,
-      borderRadius: BorderRadius.circular(24),
-      color: active ? Colors.white : Colors.black.withValues(alpha: 0.48),
-      pressedColor: Colors.white.withValues(alpha: 0.3),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: active ? Colors.black : Colors.white),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: active ? Colors.black : Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+    return Tooltip(
+      message: tooltip,
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: tooltip,
+        borderRadius: BorderRadius.circular(26),
+        color: active ? Colors.white : Colors.black.withValues(alpha: 0.5),
+        pressedColor: Colors.white.withValues(alpha: 0.3),
+        child: SizedBox(
+          width: 52,
+          height: 52,
+          child: Icon(
+            icon,
+            size: 22,
+            color: active ? Colors.black : Colors.white,
+          ),
         ),
       ),
     );
   }
+}
+
+/// 取景框、暗角与上下往返的扫描线。
+class _ScanOverlay extends StatefulWidget {
+  const _ScanOverlay();
+
+  @override
+  State<_ScanOverlay> createState() => _ScanOverlayState();
+}
+
+class _ScanOverlayState extends State<_ScanOverlay>
+    with SingleTickerProviderStateMixin {
+  static const _frameSize = 236.0;
+
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1900),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      _controller
+        ..stop()
+        ..value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.colors.accent;
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final center = Offset(
+            constraints.maxWidth / 2,
+            constraints.maxHeight * 0.42,
+          );
+          final window = Rect.fromCenter(
+            center: center,
+            width: _frameSize,
+            height: _frameSize,
+          );
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: _ScanScrimPainter(window)),
+              ),
+              Positioned.fromRect(
+                rect: window,
+                child: ClipRect(
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) {
+                      final progress = Curves.easeInOut.transform(
+                        _controller.value,
+                      );
+                      final top = progress * (_frameSize - 3);
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: math.max(0, top - 64),
+                            height: 64,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    accent.withValues(alpha: 0),
+                                    accent.withValues(alpha: 0.16),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            top: top,
+                            child: Container(
+                              key: const ValueKey('qr-scan-line'),
+                              height: 2.5,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    accent.withValues(alpha: 0),
+                                    accent,
+                                    accent.withValues(alpha: 0),
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: accent.withValues(alpha: 0.75),
+                                    blurRadius: 12,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Positioned.fromRect(
+                rect: window,
+                child: const CustomPaint(painter: _ScanFramePainter()),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: math.min(
+                  window.bottom + AppSpace.lg,
+                  constraints.maxHeight - 80,
+                ),
+                child: const Text(
+                  '将课表二维码放入框内',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ScanScrimPainter extends CustomPainter {
+  const _ScanScrimPainter(this.window);
+
+  final Rect window;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..fillType = PathFillType.evenOdd;
+    path.addRect(Offset.zero & size);
+    path.addRect(window);
+    canvas.drawPath(
+      path,
+      Paint()..color = Colors.black.withValues(alpha: 0.42),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanScrimPainter oldDelegate) =>
+      oldDelegate.window != window;
+}
+
+class _ScanFramePainter extends CustomPainter {
+  const _ScanFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.32);
+    canvas.drawRect(rect.deflate(0.5), border);
+
+    const inset = 3.0;
+    const length = 26.0;
+    final corner = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white;
+    final path = Path()
+      ..moveTo(inset, inset + length)
+      ..lineTo(inset, inset)
+      ..lineTo(inset + length, inset)
+      ..moveTo(size.width - inset, inset + length)
+      ..lineTo(size.width - inset, inset)
+      ..lineTo(size.width - inset - length, inset)
+      ..moveTo(inset, size.height - inset - length)
+      ..lineTo(inset, size.height - inset)
+      ..lineTo(inset + length, size.height - inset)
+      ..moveTo(size.width - inset, size.height - inset - length)
+      ..lineTo(size.width - inset, size.height - inset)
+      ..lineTo(size.width - inset - length, size.height - inset);
+    canvas.drawPath(path, corner);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanFramePainter oldDelegate) => false;
 }
 
 class _CameraError extends StatelessWidget {

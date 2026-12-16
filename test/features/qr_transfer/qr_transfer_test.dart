@@ -70,6 +70,13 @@ Map<String, Object> _seededPrefs() {
   };
 }
 
+Widget _withReducedMotion(Widget child) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child,
+  ),
+);
+
 void main() {
   tearDown(Get.reset);
 
@@ -145,11 +152,13 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: AppTheme.light,
-        home: QrScanPage(
-          scannerBuilder: (context, onDetected) =>
-              const ColoredBox(color: Colors.black),
-          galleryReader: () async => raw,
-          torchToggler: () async => torchToggles++,
+        home: _withReducedMotion(
+          QrScanPage(
+            scannerBuilder: (context, onDetected) =>
+                const ColoredBox(color: Colors.black),
+            galleryReader: () async => raw,
+            torchToggler: () async => torchToggles++,
+          ),
         ),
       ),
     );
@@ -157,11 +166,18 @@ void main() {
 
     expect(find.byKey(const ValueKey('qr-scan-torch')), findsOneWidget);
     expect(find.byKey(const ValueKey('qr-scan-gallery')), findsOneWidget);
+    final torchRect = tester.getRect(
+      find.byKey(const ValueKey('qr-scan-torch')),
+    );
+    final galleryRect = tester.getRect(
+      find.byKey(const ValueKey('qr-scan-gallery')),
+    );
+    expect(galleryRect.center.dx - torchRect.center.dx, greaterThan(100));
 
     await tester.tap(find.byKey(const ValueKey('qr-scan-torch')));
     await tester.pumpAndSettle();
     expect(torchToggles, 1);
-    expect(find.text('关闭闪光灯'), findsOneWidget);
+    expect(find.byTooltip('关闭闪光灯'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('qr-scan-gallery')));
     await tester.pumpAndSettle();
@@ -186,15 +202,17 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: AppTheme.light,
-        home: QrScanPage(
-          scannerBuilder: (context, onDetected) => Center(
-            child: TextButton(
-              key: const ValueKey('fake-scan-detect'),
-              onPressed: () {
-                detected++;
-                onDetected(raw);
-              },
-              child: const Text('模拟扫码'),
+        home: _withReducedMotion(
+          QrScanPage(
+            scannerBuilder: (context, onDetected) => Center(
+              child: TextButton(
+                key: const ValueKey('fake-scan-detect'),
+                onPressed: () {
+                  detected++;
+                  onDetected(raw);
+                },
+                child: const Text('模拟扫码'),
+              ),
             ),
           ),
         ),
@@ -212,5 +230,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.active?.rules.single.name, '示例课程甲');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('扫码页取景框内有上下移动的扫描线', (tester) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.light,
+        home: QrScanPage(
+          scannerBuilder: (context, onDetected) =>
+              const ColoredBox(color: Colors.black),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final line = find.byKey(const ValueKey('qr-scan-line'));
+    expect(line, findsOneWidget);
+    final firstTop = tester.getTopLeft(line).dy;
+    await tester.pump(const Duration(milliseconds: 450));
+    final secondTop = tester.getTopLeft(line).dy;
+    expect(secondTop, isNot(closeTo(firstTop, 0.1)));
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
