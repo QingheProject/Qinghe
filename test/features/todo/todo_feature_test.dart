@@ -172,7 +172,7 @@ void main() {
     expect(decoration.color, isNotNull);
   });
 
-  testWidgets('待办页支持搜索筛选、重要标记与滑动删除撤销', (tester) async {
+  testWidgets('待办页支持筛选、重要标记与滑动删除撤销', (tester) async {
     await _bootSchedule(tester);
     await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
@@ -196,24 +196,6 @@ void main() {
     final id = repo.items.single.id;
     expect(repo.items.single.important, isTrue);
     expect(find.byKey(ValueKey('todo-important-$id')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('todo-search-button')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('todo-search-field')), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('todo-search-field')),
-      '不存在',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('没有找到相关待办'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('todo-search-field')),
-      '课堂',
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('todo-tile-$id')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('todo-search-button')));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('todo-filter-active')));
     await tester.pumpAndSettle();

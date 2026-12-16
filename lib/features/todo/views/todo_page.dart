@@ -44,7 +44,7 @@ int _comparePending(TodoItem left, TodoItem right) {
 
 enum _TodoFilter { all, active, completed }
 
-/// 待办页：添加、完成、删除、搜索与筛选待办；数据同步到周 / 日课表。
+/// 待办页：添加、完成、删除与筛选待办；数据同步到周 / 日课表。
 class TodoPage extends StatefulWidget {
   const TodoPage({this.embedded = false, super.key});
 
@@ -56,35 +56,9 @@ class TodoPage extends StatefulWidget {
 }
 
 class _TodoPageState extends State<TodoPage> {
-  final _searchController = TextEditingController();
-  final _searchFocus = FocusNode();
-  bool _searching = false;
-  String _query = '';
   _TodoFilter _filter = _TodoFilter.all;
   bool _pendingExpanded = true;
   bool _completedExpanded = true;
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _searchFocus.dispose();
-    super.dispose();
-  }
-
-  void _toggleSearch() {
-    setState(() {
-      _searching = !_searching;
-      if (!_searching) {
-        _searchController.clear();
-        _query = '';
-      }
-    });
-    if (_searching) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _searchFocus.requestFocus();
-      });
-    }
-  }
 
   Future<void> _addTodo(LocalTodoRepository repo) async {
     final result = await Get.toNamed<Object?>(AppRoutes.todoEdit);
@@ -117,39 +91,24 @@ class _TodoPageState extends State<TodoPage> {
   @override
   Widget build(BuildContext context) {
     final repo = Get.find<LocalTodoRepository>();
-    final searchButton = _RoundIconButton(
-      key: const ValueKey('todo-search-button'),
-      icon: _searching ? AppIcons.close : AppIcons.search,
-      label: _searching ? '关闭搜索' : '搜索待办',
-      onTap: _toggleSearch,
-    );
     if (widget.embedded) {
       return SafeArea(
         bottom: false,
-        child: _pageStack(context, repo, searchButton, embedded: true),
+        child: _pageStack(context, repo, embedded: true),
       );
     }
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('待办'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpace.sm),
-            child: searchButton,
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('待办')),
       body: SafeArea(
         top: false,
-        child: _pageStack(context, repo, searchButton, embedded: false),
+        child: _pageStack(context, repo, embedded: false),
       ),
     );
   }
 
   Widget _pageStack(
     BuildContext context,
-    LocalTodoRepository repo,
-    Widget searchButton, {
+    LocalTodoRepository repo, {
     required bool embedded,
   }) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -164,7 +123,6 @@ class _TodoPageState extends State<TodoPage> {
                 AppPageHeader(
                   title: '待办',
                   titleKey: const ValueKey('todo-page-title'),
-                  trailing: searchButton,
                 ),
                 const SizedBox(height: AppSpace.xl),
               ],
@@ -182,21 +140,17 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   Widget _buildBody(BuildContext context, LocalTodoRepository repo) {
-    final colors = context.colors;
     return Obx(() {
       final items = repo.items;
       final today = _dayOnly(DateTime.now());
-      final query = _query.trim().toLowerCase();
-      bool matches(TodoItem item) =>
-          query.isEmpty || item.title.toLowerCase().contains(query);
 
       final pending = [
         for (final item in items)
-          if (!item.done && matches(item)) item,
+          if (!item.done) item,
       ];
       final completed = [
         for (final item in items)
-          if (item.done && matches(item)) item,
+          if (item.done) item,
       ];
       final pendingGroups = <DateTime, List<TodoItem>>{};
       for (final item in pending) {
@@ -230,44 +184,6 @@ class _TodoPageState extends State<TodoPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnimatedSize(
-            duration: AppMotion.of(context, const Duration(milliseconds: 220)),
-            curve: AppMotion.emphasized,
-            alignment: Alignment.topCenter,
-            child: !_searching
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpace.md),
-                    child: TextField(
-                      key: const ValueKey('todo-search-field'),
-                      controller: _searchController,
-                      focusNode: _searchFocus,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (value) => setState(() => _query = value),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      decoration: InputDecoration(
-                        hintText: '搜索待办',
-                        prefixIcon: Icon(
-                          AppIcons.search,
-                          size: 20,
-                          color: colors.inkMuted,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                key: const ValueKey('todo-search-clear'),
-                                tooltip: '清空搜索',
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                                icon: const Icon(AppIcons.close, size: 18),
-                              ),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-          ),
           _TodoOverview(all: items, today: today),
           const SizedBox(height: AppSpace.lg),
           _TodoFilterBar(
@@ -284,19 +200,11 @@ class _TodoPageState extends State<TodoPage> {
             )
           else if (emptyByFilter)
             _InlineEmpty(
-              icon: query.isNotEmpty
-                  ? AppIcons.search
-                  : _filter == _TodoFilter.completed
+              icon: _filter == _TodoFilter.completed
                   ? AppIcons.checkCircle
                   : AppIcons.todo,
-              title: query.isNotEmpty
-                  ? '没有找到相关待办'
-                  : _filter == _TodoFilter.completed
-                  ? '还没有已完成事项'
-                  : '没有待完成的事项',
-              message: query.isNotEmpty
-                  ? '换个关键词试试，或关闭搜索查看全部待办。'
-                  : _filter == _TodoFilter.completed
+              title: _filter == _TodoFilter.completed ? '还没有已完成事项' : '没有待完成的事项',
+              message: _filter == _TodoFilter.completed
                   ? '完成一条待办后，它会出现在这里。'
                   : '今天的待办都处理完了，可以休息一下。',
             )
@@ -434,39 +342,6 @@ class _TodoAddFab extends StatelessWidget {
           width: 54,
           height: 54,
           child: Icon(AppIcons.add, size: 24, color: colors.onAccent),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      label: label,
-      child: Pressable(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        color: colors.surfaceMuted,
-        pressedColor: context.buttonSurface,
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(icon, size: 18, color: colors.ink),
         ),
       ),
     );
