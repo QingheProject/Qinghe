@@ -137,13 +137,11 @@ class _HomePageState extends State<HomePage> {
           _HomeSection(
             icon: AppIcons.table,
             title: '课程节奏',
-            subtitle: '最近四周每天的课程密度',
             child: CourseActivityHeatmap(activity: courseActivity, today: now),
           ),
           _HomeSection(
             icon: AppIcons.school,
             title: '学业概览',
-            subtitle: '按学分加权的估算绩点与已修学分',
             child: AppAcademicSummary(
               grades: academic?.grades,
               gpaMaximum: gpaMaximum,
@@ -153,7 +151,6 @@ class _HomePageState extends State<HomePage> {
           _HomeSection(
             icon: AppIcons.clock,
             title: '今日安排',
-            subtitle: _todaySummary(lessons.length, _controller.exams.length),
             child: TodayLessons(
               lessons: lessons,
               exams: _controller.exams,
@@ -188,13 +185,6 @@ class _HomePageState extends State<HomePage> {
         );
       }),
     );
-  }
-
-  String _todaySummary(int lessonCount, int examCount) {
-    if (lessonCount == 0 && examCount == 0) return '今天没有课程安排，放松一下';
-    if (lessonCount == 0) return '今天有 $examCount 场考试';
-    if (examCount == 0) return '今天有 $lessonCount 节课';
-    return '今天有 $lessonCount 节课 · $examCount 场考试';
   }
 }
 
@@ -231,13 +221,11 @@ class _HomeSection extends StatelessWidget {
   const _HomeSection({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.child,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final Widget child;
 
   @override
@@ -263,16 +251,6 @@ class _HomeSection extends StatelessWidget {
             Text(
               title,
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(width: AppSpace.sm),
-            Expanded(
-              child: Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: text.labelSmall?.copyWith(color: colors.inkMuted),
-              ),
             ),
           ],
         ),

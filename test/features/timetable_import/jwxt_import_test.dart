@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -225,7 +225,6 @@ void main() {
     );
     double? ratio() => tester.widget<CircularProgressIndicator>(gpaRing).value;
     expect(ratio(), 0.5);
-    expect(find.text('课程学分合计'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
     expect(find.text('<姓名>'), findsNothing);
     expect(find.text('<学号>'), findsNothing);

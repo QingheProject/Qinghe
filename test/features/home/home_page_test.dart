@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
@@ -151,7 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('考试 · 示例考试乙'), findsOneWidget);
     expect(find.text('时间待定'), findsOneWidget);
-    expect(find.text('课表今天请假啦，去做点喜欢的事吧。'), findsNothing);
+    expect(find.text('今天没有课程'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -312,7 +312,6 @@ void main() {
     expect(find.text('未获取到成绩与绩点'), findsNothing);
     expect(find.text('3.50'), findsOneWidget);
     expect(find.text('/ 5'), findsOneWidget);
-    expect(find.text('课程学分合计'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('必修'), findsNothing);
     expect(
@@ -341,7 +340,6 @@ void main() {
     expect(entryX, greaterThan(tester.getCenter(gradesTitle).dx));
     expect(find.text('示例课程'), findsOneWidget);
     expect(gradesTitle, findsOneWidget);
-    expect(find.text('课程学分合计'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

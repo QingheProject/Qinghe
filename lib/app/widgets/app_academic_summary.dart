@@ -108,8 +108,6 @@ class AppAcademicSummary extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(height: AppSpace.xs),
-                          Text('课程学分合计', style: text.labelSmall),
                         ],
                       ),
                     ),

@@ -3,7 +3,6 @@ import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/utils/formatters.dart';
-import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_tag.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
@@ -78,15 +77,15 @@ class TodayLessons extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (entries.isEmpty)
-          AppPanel(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(AppIcons.sun, color: colors.accent),
+                Icon(AppIcons.sun, size: 22, color: colors.inkFaint),
                 const SizedBox(height: AppSpace.sm),
                 Text(
-                  '课表今天请假啦，去做点喜欢的事吧。',
-                  style: text.bodyMedium,
+                  '今天没有课程',
+                  style: text.bodySmall?.copyWith(color: colors.inkMuted),
                   textAlign: TextAlign.center,
                 ),
               ],
