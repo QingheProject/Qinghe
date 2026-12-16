@@ -243,7 +243,8 @@ void main() {
   testWidgets('我的页背景图占据上半屏并向底部渐隐', (tester) async {
     tester.view
       ..devicePixelRatio = 1
-      ..physicalSize = const Size(430, 1200);
+      ..physicalSize = const Size(430, 1200)
+      ..padding = const FakeViewPadding(top: 32);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const QingheApp());
     await tester.pumpAndSettle();
@@ -255,6 +256,10 @@ void main() {
     final rect = tester.getRect(backdrop);
     expect(rect.top, 0);
     expect(rect.height, closeTo(600, 30));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('profile-page-title'))).dy,
+      greaterThanOrEqualTo(32),
+    );
     expect(tester.widget<ShaderMask>(backdrop).blendMode, BlendMode.dstIn);
     expect(
       find.descendant(
