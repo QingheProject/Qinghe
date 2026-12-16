@@ -75,35 +75,23 @@ class _PressableState extends State<Pressable> {
     final pressed = _pressed && widget.onTap != null;
     Widget content = widget.child;
     if (widget.color.a > 0 || widget.pressedColor != null) {
-      // Colors.transparent 是黑色透明，直接插值会闪黑；
-      // 透明底色时使用按压色的透明版本，只过渡透明度。
+      // 按压时直接切换底色，不做透明度过渡。
       final idleColor = widget.color.a == 0 && widget.pressedColor != null
           ? widget.pressedColor!.withValues(alpha: 0)
           : widget.color;
       final background = pressed
           ? (widget.pressedColor ?? widget.color)
           : idleColor;
-      final box = TweenAnimationBuilder<Color?>(
-        tween: ColorTween(begin: idleColor, end: background),
-        duration: AppMotion.of(
-          context,
-          pressed
-              ? const Duration(milliseconds: 200)
-              : const Duration(milliseconds: 320),
-        ),
-        curve: Curves.easeOutCubic,
-        builder: (context, color, child) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: color ?? background,
-            borderRadius: widget.borderRadius,
-          ),
-          child: child,
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: widget.borderRadius,
         ),
         child: content,
       );
-      content = widget.borderRadius == BorderRadius.zero
-          ? box
-          : ClipRRect(borderRadius: widget.borderRadius, child: box);
+      if (widget.borderRadius != BorderRadius.zero) {
+        content = ClipRRect(borderRadius: widget.borderRadius, child: content);
+      }
     }
     return Semantics(
       button: true,

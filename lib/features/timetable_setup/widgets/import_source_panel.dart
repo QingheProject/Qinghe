@@ -87,6 +87,7 @@ class _SourceButton extends StatelessWidget {
       label: '$title，$subtitle',
       child: Pressable(
         color: colors.surface,
+        pressedColor: context.buttonSurface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Padding(

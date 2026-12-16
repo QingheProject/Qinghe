@@ -1,8 +1,6 @@
-import 'dart:io';
-import 'dart:ui' as ui;
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
@@ -11,28 +9,6 @@ import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/widgets/student_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Future<Color> pixelAt(
-  WidgetTester tester,
-  GlobalKey boundaryKey,
-  Offset point,
-) async {
-  final boundary =
-      boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  return (await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-    final offset = (point.dy.floor() * image.width + point.dx.floor()) * 4;
-    final color = Color.fromARGB(
-      bytes.getUint8(offset + 3),
-      bytes.getUint8(offset),
-      bytes.getUint8(offset + 1),
-      bytes.getUint8(offset + 2),
-    );
-    image.dispose();
-    return color;
-  }))!;
-}
 
 void main() {
   setUp(
@@ -364,48 +340,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(background().a, 0);
     expect(background().withValues(alpha: 1), AppColors.light.surfaceMuted);
-  });
-
-  testWidgets('设置栏按钮按压背景色有渐变过渡，不是瞬间跳变', (tester) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(430, 1200);
-    addTearDown(tester.view.reset);
-    final boundary = GlobalKey();
-    await tester.pumpWidget(
-      RepaintBoundary(key: boundary, child: const QingheApp()),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('nav-profile')));
-    await tester.pumpAndSettle();
-
-    final row = find.byKey(const ValueKey('profile-reminder'));
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    final rect = tester.getRect(row);
-    final point = Offset(rect.left + 4, rect.center.dy);
-    final idle = await pixelAt(tester, boundary, point);
-
-    final gesture = await tester.startGesture(rect.center);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
-    expect(await pixelAt(tester, boundary, point), idle);
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
-    final midway = await pixelAt(tester, boundary, point);
-    await tester.pump(const Duration(milliseconds: 400));
-    final full = await pixelAt(tester, boundary, point);
-
-    expect(midway, isNot(idle));
-    expect(midway, isNot(full));
-    await gesture.cancel();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    final fading = await pixelAt(tester, boundary, point);
-    expect(fading, isNot(full));
-    expect(fading, isNot(idle));
-    await tester.pumpAndSettle();
-    expect(await pixelAt(tester, boundary, point), idle);
   });
 }

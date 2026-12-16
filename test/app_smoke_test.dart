@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -1095,6 +1095,16 @@ void main() {
     Get.to<void>(() => const TimetableImportPage());
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('import-pick-school')), findsNothing);
+    // 导入入口的按压反馈与其他列表行一致。
+    for (final key in ['import-jwxt', 'import-json']) {
+      final pressable = tester.widget<Pressable>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Pressable),
+        ),
+      );
+      expect(pressable.pressedColor, isNotNull);
+    }
     await tester.tap(find.byKey(const ValueKey('import-json')));
     await tester.pumpAndSettle();
     expect(find.text('粘贴 JSON'), findsWidgets);
