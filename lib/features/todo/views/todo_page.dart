@@ -14,6 +14,7 @@ import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
 import 'package:qinghe_app/features/todo/views/todo_edit_page.dart';
+import 'package:qinghe_app/features/todo/widgets/todo_swipe_actions.dart';
 import 'package:qinghe_app/services/todo_completion_feedback.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
@@ -40,6 +41,9 @@ String _shortDayLabel(DateTime? day, DateTime today) {
 
 int _comparePending(TodoItem left, TodoItem right) {
   if (left.important != right.important) return left.important ? -1 : 1;
+  if (left.priority != right.priority) {
+    return right.priority.compareTo(left.priority);
+  }
   final byTime = left.time.compareTo(right.time);
   if (byTime != 0) return byTime;
   return left.title.compareTo(right.title);
@@ -62,6 +66,13 @@ class _TodoPageState extends State<TodoPage> {
   _TodoFilter _filter = _TodoFilter.all;
   bool _pendingExpanded = true;
   bool _completedExpanded = true;
+  final _openRow = ValueNotifier<String?>(null);
+
+  @override
+  void dispose() {
+    _openRow.dispose();
+    super.dispose();
+  }
 
   Future<void> _addTodo(LocalTodoRepository repo) async {
     final result = await Get.toNamed<Object?>(AppRoutes.todoEdit);
@@ -70,12 +81,34 @@ class _TodoPageState extends State<TodoPage> {
       title: result.title,
       date: result.date,
       time: result.time,
+      note: result.note,
+      priority: result.priority,
       important: result.important,
     );
     if (mounted) await showAppToast(context, '待办已添加');
   }
 
+  Future<void> _editTodo(LocalTodoRepository repo, TodoItem item) async {
+    _openRow.value = null;
+    final result = await Get.toNamed<Object?>(
+      AppRoutes.todoEdit,
+      arguments: item,
+    );
+    if (result is! TodoDraft) return;
+    await repo.update(
+      item.id,
+      title: result.title,
+      date: result.date,
+      time: result.time,
+      note: result.note,
+      priority: result.priority,
+      important: result.important,
+    );
+    if (mounted) await showAppToast(context, '待办已更新');
+  }
+
   void _deleteTodo(LocalTodoRepository repo, TodoItem item) {
+    _openRow.value = null;
     repo.remove(item.id);
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger
@@ -92,9 +125,32 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   void _toggleTodo(LocalTodoRepository repo, TodoItem item) {
+    _openRow.value = null;
     final wasDone = item.done;
     repo.toggle(item.id);
     if (!wasDone) unawaited(TodoCompletionFeedback.trigger());
+  }
+
+  Widget _swipeRow(
+    LocalTodoRepository repo, {
+    required TodoItem item,
+    required DateTime today,
+    bool showDate = false,
+  }) {
+    return TodoSwipeActions(
+      key: ValueKey('todo-swipe-${item.id}'),
+      id: item.id,
+      openRow: _openRow,
+      onEdit: () => _editTodo(repo, item),
+      onDelete: () => _deleteTodo(repo, item),
+      child: _TodoTile(
+        item: item,
+        today: today,
+        showDate: showDate,
+        onToggle: () => _toggleTodo(repo, item),
+        onToggleImportant: () => repo.toggleImportant(item.id),
+      ),
+    );
   }
 
   @override
@@ -124,19 +180,27 @@ class _TodoPageState extends State<TodoPage> {
     return Stack(
       children: [
         AppPageContent(
-          child: ListView(
-            key: const ValueKey('todo-scroll'),
-            padding: AppPageContent.padding.copyWith(bottom: bottomInset + 104),
-            children: [
-              if (embedded) ...[
-                AppPageHeader(
-                  title: '待办',
-                  titleKey: const ValueKey('todo-page-title'),
-                ),
-                const SizedBox(height: AppSpace.xl),
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (_) {
+              _openRow.value = null;
+              return false;
+            },
+            child: ListView(
+              key: const ValueKey('todo-scroll'),
+              padding: AppPageContent.padding.copyWith(
+                bottom: bottomInset + 104,
+              ),
+              children: [
+                if (embedded) ...[
+                  AppPageHeader(
+                    title: '待办',
+                    titleKey: const ValueKey('todo-page-title'),
+                  ),
+                  const SizedBox(height: AppSpace.xl),
+                ],
+                _buildBody(context, repo),
               ],
-              _buildBody(context, repo),
-            ],
+            ),
           ),
         ),
         Positioned(
@@ -269,14 +333,7 @@ class _TodoPageState extends State<TodoPage> {
                               ),
                             ),
                             for (final item in pendingGroups[day]!) ...[
-                              _TodoDismissible(
-                                item: item,
-                                today: today,
-                                onToggle: () => _toggleTodo(repo, item),
-                                onToggleImportant: () =>
-                                    repo.toggleImportant(item.id),
-                                onDelete: () => _deleteTodo(repo, item),
-                              ),
+                              _swipeRow(repo, item: item, today: today),
                               const SizedBox(height: AppSpace.sm),
                             ],
                           ],
@@ -307,14 +364,11 @@ class _TodoPageState extends State<TodoPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final item in completed) ...[
-                            _TodoDismissible(
+                            _swipeRow(
+                              repo,
                               item: item,
                               today: today,
                               showDate: true,
-                              onToggle: () => _toggleTodo(repo, item),
-                              onToggleImportant: () =>
-                                  repo.toggleImportant(item.id),
-                              onDelete: () => _deleteTodo(repo, item),
                             ),
                             const SizedBox(height: AppSpace.sm),
                           ],
@@ -792,76 +846,12 @@ class _InlineEmpty extends StatelessWidget {
   }
 }
 
-class _TodoDismissible extends StatelessWidget {
-  const _TodoDismissible({
-    required this.item,
-    required this.today,
-    required this.onToggle,
-    required this.onToggleImportant,
-    required this.onDelete,
-    this.showDate = false,
-  });
-
-  final TodoItem item;
-  final DateTime today;
-  final bool showDate;
-  final VoidCallback onToggle;
-  final VoidCallback onToggleImportant;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
-    return Dismissible(
-      key: ValueKey('todo-dismiss-${item.id}'),
-      direction: DismissDirection.endToStart,
-      dismissThresholds: const {DismissDirection.endToStart: 0.32},
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: error,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              AppIcons.delete,
-              size: 18,
-              color: Theme.of(context).colorScheme.onError,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '删除',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onError,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-      onDismissed: (_) => onDelete(),
-      child: _TodoTile(
-        item: item,
-        today: today,
-        showDate: showDate,
-        onToggle: onToggle,
-        onToggleImportant: onToggleImportant,
-        onDelete: onDelete,
-      ),
-    );
-  }
-}
-
 class _TodoTile extends StatelessWidget {
   const _TodoTile({
     required this.item,
     required this.today,
     required this.onToggle,
     required this.onToggleImportant,
-    required this.onDelete,
     required this.showDate,
   });
 
@@ -870,7 +860,6 @@ class _TodoTile extends StatelessWidget {
   final bool showDate;
   final VoidCallback onToggle;
   final VoidCallback onToggleImportant;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -889,6 +878,15 @@ class _TodoTile extends StatelessWidget {
           label: item.time,
           color: item.done ? colors.inkMuted : colors.accent,
           background: item.done ? colors.surfaceMuted : colors.accentSoft,
+        ),
+      if (item.priority > 0)
+        _MetaChip(
+          icon: AppIcons.textTop,
+          label: '${todoPriorityLabels[item.priority]}优先级',
+          color: item.priority == 3 ? colors.accent : colors.inkMuted,
+          background: item.priority == 3
+              ? colors.accentSoft
+              : colors.surfaceMuted,
         ),
     ];
     final card = ClipRRect(
@@ -977,24 +975,21 @@ class _TodoTile extends StatelessWidget {
                           const SizedBox(height: 7),
                           Wrap(spacing: 6, runSpacing: 4, children: meta),
                         ],
+                        if (item.note.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            item.note,
+                            key: ValueKey('todo-note-${item.id}'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall?.copyWith(
+                              color: item.done
+                                  ? colors.inkFaint
+                                  : colors.inkMuted,
+                            ),
+                          ),
+                        ],
                       ],
-                    ),
-                  ),
-                ),
-                Pressable(
-                  key: ValueKey('todo-delete-${item.id}'),
-                  onTap: onDelete,
-                  semanticLabel: '删除待办',
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Center(
-                      child: Icon(
-                        AppIcons.delete,
-                        size: 16,
-                        color: colors.inkFaint,
-                      ),
                     ),
                   ),
                 ),

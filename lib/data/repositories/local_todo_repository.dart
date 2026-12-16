@@ -13,7 +13,7 @@ class LocalTodoRepository {
   List<TodoItem> get items => List.unmodifiable(_items);
   RxList<TodoItem> get reactiveItems => _items;
 
-  /// 某一天的待办：未完成在前，重要的靠前，再按时间与标题排序。
+  /// 某一天的待办：未完成在前，重要、优先级高的靠前，再按时间与标题排序。
   List<TodoItem> on(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
     final result = <TodoItem>[
@@ -23,6 +23,9 @@ class LocalTodoRepository {
     result.sort((left, right) {
       if (left.done != right.done) return left.done ? 1 : -1;
       if (left.important != right.important) return left.important ? -1 : 1;
+      if (left.priority != right.priority) {
+        return right.priority.compareTo(left.priority);
+      }
       final byTime = left.time.compareTo(right.time);
       if (byTime != 0) return byTime;
       return left.title.compareTo(right.title);
@@ -64,6 +67,8 @@ class LocalTodoRepository {
     required String title,
     DateTime? date,
     String time = '',
+    String note = '',
+    int priority = 0,
     bool important = false,
   }) async {
     final text = title.trim();
@@ -74,6 +79,8 @@ class LocalTodoRepository {
       title: text,
       date: date == null ? null : DateTime(date.year, date.month, date.day),
       time: time.trim(),
+      note: note.trim(),
+      priority: priority < 0 || priority > 3 ? 0 : priority,
       important: important,
     );
     _items.insert(0, item);
@@ -85,6 +92,34 @@ class LocalTodoRepository {
     final index = _items.indexWhere((item) => item.id == id);
     if (index < 0) return;
     _items[index] = _items[index].copyWith(done: !_items[index].done);
+    await _persist();
+  }
+
+  /// 保存编辑结果，保留原有的完成状态。
+  Future<void> update(
+    String id, {
+    required String title,
+    DateTime? date,
+    String time = '',
+    String note = '',
+    int priority = 0,
+    bool important = false,
+  }) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final text = title.trim();
+    if (text.isEmpty) return;
+    final current = _items[index];
+    _items[index] = TodoItem(
+      id: id,
+      title: text,
+      date: date == null ? null : DateTime(date.year, date.month, date.day),
+      time: time.trim(),
+      note: note.trim(),
+      priority: priority < 0 || priority > 3 ? 0 : priority,
+      done: current.done,
+      important: important,
+    );
     await _persist();
   }
 

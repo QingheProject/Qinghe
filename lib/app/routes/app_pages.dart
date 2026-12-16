@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
+import 'package:qinghe_app/data/models/todo_item.dart';
 import 'package:qinghe_app/data/sources/school_source.dart';
 import 'package:qinghe_app/features/course_edit/views/add_lesson_page.dart';
 import 'package:qinghe_app/features/exams/views/exam_list_page.dart';
@@ -110,7 +111,13 @@ abstract final class AppPages {
     ),
     _secondaryPage(name: AppRoutes.exams, page: ExamListPage.new),
     _secondaryPage(name: AppRoutes.todos, page: TodoPage.new),
-    _secondaryPage(name: AppRoutes.todoEdit, page: TodoEditPage.new),
+    _secondaryPage(
+      name: AppRoutes.todoEdit,
+      page: () {
+        final args = Get.arguments;
+        return TodoEditPage(initial: args is TodoItem ? args : null);
+      },
+    ),
     _secondaryPage(name: AppRoutes.qrShare, page: TimetableQrPage.new),
     _secondaryPage(name: AppRoutes.qrScan, page: QrScanPage.new),
     _secondaryPage(

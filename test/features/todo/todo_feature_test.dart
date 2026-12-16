@@ -221,16 +221,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('todo-tile-$id')), findsOneWidget);
 
-    final dismissible = find.byKey(ValueKey('todo-dismiss-$id'));
-    await tester.ensureVisible(dismissible);
+    final row = find.byKey(ValueKey('todo-swipe-$id'));
+    await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    await tester.drag(dismissible, const Offset(-400, 0));
+    await tester.drag(row, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-action-edit-$id')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('todo-action-delete-$id')));
     await tester.pumpAndSettle();
     expect(repo.items, isEmpty);
     expect(find.text('已删除「准备课堂展示」'), findsOneWidget);
     await tester.tap(find.text('撤销'));
     await tester.pumpAndSettle();
     expect(repo.items.single.done, isTrue);
+  });
+
+  testWidgets('待办左滑出现编辑与删除按钮，编辑会回填并保存修改', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '原来的待办',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+
+    final repo = Get.find<LocalTodoRepository>();
+    final id = repo.items.single.id;
+    expect(find.byKey(ValueKey('todo-delete-$id')), findsNothing);
+
+    final row = find.byKey(ValueKey('todo-swipe-$id'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('todo-action-edit-$id')), findsOneWidget);
+    await tester.drag(row, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(repo.items.single.done, isFalse);
+
+    await tester.tap(find.byKey(ValueKey('todo-action-edit-$id')));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑待办'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('todo-title-field')))
+          .controller
+          ?.text,
+      '原来的待办',
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '修改后的待办',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(repo.items.single.title, '修改后的待办');
+    expect(find.text('修改后的待办'), findsOneWidget);
+  });
+
+  testWidgets('待办编辑页支持设置优先级和备注', (tester) async {
+    await _bootSchedule(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-todo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-add-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-title-field')),
+      '写实验报告',
+    );
+    await tester.pump();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('todo-priority-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('todo-priority-3')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('todo-note-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-note-field')),
+      '带上实验手册',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save-button')));
+    await tester.pumpAndSettle();
+
+    final repo = Get.find<LocalTodoRepository>();
+    final item = repo.items.single;
+    expect(item.priority, 3);
+    expect(item.note, '带上实验手册');
+    expect(find.byKey(ValueKey('todo-note-${item.id}')), findsOneWidget);
+    expect(find.text('高优先级'), findsOneWidget);
   });
 
   testWidgets('待办页与我的页大标题顶部对齐', (tester) async {
