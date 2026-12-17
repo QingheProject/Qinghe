@@ -64,6 +64,15 @@ class _SettingsSheet extends StatelessWidget {
               onTap: () => open(AppRoutes.semesterConfig),
             ),
             AppListRow(
+              key: const ValueKey('schedule-settings-timetables'),
+              icon: AppIcons.table,
+              title: '课表管理',
+              subtitle: repository?.active == null
+                  ? '尚未导入课表'
+                  : '当前：${repository!.active!.config.name}',
+              onTap: () => open(AppRoutes.timetables),
+            ),
+            AppListRow(
               key: const ValueKey('schedule-settings-exams'),
               icon: AppIcons.clock,
               title: '考试信息',

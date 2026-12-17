@@ -15,6 +15,7 @@ import 'package:qinghe_app/features/timetable_setup/views/json_import_page.dart'
 import 'package:qinghe_app/features/timetable_setup/views/semester_config_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/student_profile_page.dart';
 import 'package:qinghe_app/features/timetable_setup/views/timetable_import_page.dart';
+import 'package:qinghe_app/features/timetable_setup/views/timetable_manager_page.dart';
 import 'package:qinghe_app/features/todo/views/todo_edit_page.dart';
 import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_edit_page.dart';
@@ -107,9 +108,11 @@ abstract final class AppPages {
           sourceLabel: args is SemesterConfigArgs ? args.label : null,
           exams: args is SemesterConfigArgs ? args.exams : const [],
           examIssue: args is SemesterConfigArgs ? args.examIssue : '',
+          createNew: args is SemesterConfigArgs && args.createNew,
         );
       },
     ),
+    _secondaryPage(name: AppRoutes.timetables, page: TimetableManagerPage.new),
     _secondaryPage(name: AppRoutes.exams, page: ExamListPage.new),
     _secondaryPage(
       name: AppRoutes.todoEdit,

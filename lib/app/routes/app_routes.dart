@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const reminders = '/reminders';
   static const about = '/about';
   static const semesterConfig = '/semester-config';
+  static const timetables = '/timetables';
   static const exams = '/exams';
   static const todoEdit = '/todo-edit';
   static const qrShare = '/qr-share';

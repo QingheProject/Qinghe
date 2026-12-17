@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/import/timetable_import_preview.dart';
 import 'package:qinghe_app/data/models/lesson_occurrence.dart';
+import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable.dart';
 import 'package:qinghe_app/data/models/timetable_exam.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
@@ -190,6 +191,55 @@ class LocalTimetableRepository implements TimetableSource {
     ], updated.id);
   }
 
+  /// 切换当前使用的课表。
+  Future<void> setActive(String id) async {
+    if (find(id) == null) throw const FormatException('这份课表已不存在。');
+    if (_state.value.$2 == id) return;
+    await _write(timetables, id);
+  }
+
+  /// 只改课表名称（学期名称），其他内容不动。
+  Future<void> rename(String id, String name) async {
+    final table = find(id);
+    if (table == null) throw const FormatException('这份课表已不存在。');
+    final text = name.trim();
+    if (text.isEmpty) throw const FormatException('课表名称不能为空。');
+    if (text.length > 80) {
+      throw const FormatException('课表名称不能超过 80 个字符。');
+    }
+    final updated = Timetable(
+      id: table.id,
+      config: SemesterConfig(
+        name: text,
+        week1Monday: table.config.week1Monday,
+        weekCount: table.config.weekCount,
+        periodStartTimes: table.config.periodStartTimes,
+        periodDurationMinutes: table.config.periodDurationMinutes,
+      ),
+      rules: table.rules,
+      exams: table.exams,
+    );
+    await _write([
+      for (final previous in timetables)
+        if (previous.id != updated.id) previous,
+      updated,
+    ], _state.value.$2 ?? updated.id);
+  }
+
+  /// 删除一份课表；删掉当前课表时切到剩下的第一份。
+  Future<void> remove(String id) async {
+    if (find(id) == null) throw const FormatException('这份课表已不存在。');
+    final rest = [
+      for (final table in timetables)
+        if (table.id != id) table,
+    ];
+    final activeId = _state.value.$2;
+    final nextActive = activeId == id
+        ? (rest.isEmpty ? null : rest.first.id)
+        : activeId;
+    await _write(rest, nextActive);
+  }
+
   /// 按编号取一条上课安排。
   TimetableRule? findRule(String ruleId) {
     for (final rule in active?.rules ?? const <TimetableRule>[]) {
@@ -296,7 +346,7 @@ class LocalTimetableRepository implements TimetableSource {
     ], updated.id);
   }
 
-  Future<void> _write(List<Timetable> tables, String activeId) async {
+  Future<void> _write(List<Timetable> tables, String? activeId) async {
     if (readFailed) throw const FormatException('现有课表读取失败，暂时无法保存。');
     if (_writing) throw const FormatException('正在保存，请稍后重试。');
     _writing = true;

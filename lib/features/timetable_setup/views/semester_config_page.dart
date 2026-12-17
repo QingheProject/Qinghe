@@ -29,6 +29,7 @@ class SemesterConfigArgs {
     this.firstRun = false,
     this.exams = const [],
     this.examIssue = '',
+    this.createNew = false,
   });
 
   final TimetableImport? draft;
@@ -42,6 +43,9 @@ class SemesterConfigArgs {
 
   /// 考试读取失败的原因；为空表示读取成功或该校不提供考试接口。
   final String examIssue;
+
+  /// 从「课表管理」新建课表时，不带入当前课表。
+  final bool createNew;
 }
 
 /// 学期与节次配置：填写教学周与上课时间，预览差异后写入本地课表。
@@ -54,6 +58,7 @@ class SemesterConfigPage extends StatefulWidget {
     this.sourceLabel,
     this.exams = const [],
     this.examIssue = '',
+    this.createNew = false,
     super.key,
   });
 
@@ -69,6 +74,9 @@ class SemesterConfigPage extends StatefulWidget {
   /// 考试读取失败的原因。
   final String examIssue;
 
+  /// 新建课表：不沿用当前课表，保存后会新增一份。
+  final bool createNew;
+
   @override
   State<SemesterConfigPage> createState() => _SemesterConfigPageState();
 }
@@ -78,7 +86,7 @@ class _SemesterConfigPageState extends State<SemesterConfigPage> {
   final _repository = Get.find<LocalTimetableRepository>();
   final _previewKey = GlobalKey();
   final _errorKey = GlobalKey();
-  late Timetable? _target = _repository.active;
+  late Timetable? _target = widget.createNew ? null : _repository.active;
   late SemesterConfig? _config = _target?.config ?? widget.draft?.config;
   late SemesterConfig? _initialConfig = _config;
   TimetableImportPreview? _preview;
@@ -255,7 +263,7 @@ class _SemesterConfigPageState extends State<SemesterConfigPage> {
                 _ConfigNotice(message, key: _errorKey),
                 const SizedBox(height: AppSpace.md),
               ],
-              if (_repository.timetables.isNotEmpty) ...[
+              if (_repository.timetables.isNotEmpty && !widget.createNew) ...[
                 AppFieldLabel(
                   label: '目标学期',
                   child: DropdownButtonFormField<String>(
