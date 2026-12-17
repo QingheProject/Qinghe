@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
+import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/routes/app_routes.dart';
@@ -181,38 +182,42 @@ class _ProfileBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ShaderMask(
+    final canvas = context.colors.canvas;
+    return Stack(
       key: const ValueKey('profile-backdrop'),
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-        stops: [0, 0.58, 1],
-      ).createShader(bounds),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ProfileCoverImage(
-            backgroundIndex: backgroundIndex,
-            imagePath: imagePath,
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x8A000000),
-                  Color(0x33000000),
-                  Color(0x00000000),
-                ],
-                stops: [0, 0.58, 1],
-              ),
+      fit: StackFit.expand,
+      children: [
+        ProfileCoverImage(
+          backgroundIndex: backgroundIndex,
+          imagePath: imagePath,
+        ),
+        // 顶部压暗，白字才看得清。
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x8A000000), Color(0x33000000), Color(0x00000000)],
+              stops: [0, 0.58, 1],
             ),
           ),
-        ],
-      ),
+        ),
+        // 底部渐隐到页面底色；用渐变叠一层，代替 ShaderMask 的离屏合成。
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                canvas.withValues(alpha: 0),
+                canvas.withValues(alpha: 0),
+                canvas,
+              ],
+              stops: const [0, 0.58, 1],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

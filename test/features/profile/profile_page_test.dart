@@ -238,7 +238,25 @@ void main() {
       tester.getTopLeft(find.byKey(const ValueKey('profile-page-title'))).dy,
       greaterThanOrEqualTo(32),
     );
-    expect(tester.widget<ShaderMask>(backdrop).blendMode, BlendMode.dstIn);
+    // 底部渐隐用渐变遮罩叠出来，不再用 ShaderMask 离屏合成。
+    expect(
+      find.descendant(of: backdrop, matching: find.byType(ShaderMask)),
+      findsNothing,
+    );
+    // 底部那层渐变收在页面底色上。
+    final gradients = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: backdrop, matching: find.byType(DecoratedBox)),
+        )
+        .map((box) => (box.decoration as BoxDecoration).gradient)
+        .whereType<LinearGradient>()
+        .toList();
+    expect(
+      gradients.any(
+        (gradient) => gradient.colors.last == AppColors.light.canvas,
+      ),
+      isTrue,
+    );
     expect(
       find.descendant(
         of: backdrop,
