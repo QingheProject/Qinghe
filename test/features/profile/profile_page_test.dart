@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +8,7 @@ import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/app/widgets/student_avatar.dart';
+import 'package:qinghe_app/features/profile/widgets/profile_cover.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -340,5 +341,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(background().a, 0);
     expect(background().withValues(alpha: 1), AppColors.light.surfaceMuted);
+  });
+
+  testWidgets('进入主界面就预热「我的」页背景图', (tester) async {
+    PaintingBinding.instance.imageCache.clear();
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+
+    final provider = AssetImage(ProfileCover.assetOf(1));
+    final key = await tester.runAsync(
+      () => provider.obtainKey(ImageConfiguration.empty),
+    );
+    final status = PaintingBinding.instance.imageCache.statusForKey(key!);
+    expect(status.untracked, isFalse);
+
+    // 只预热当前用到的那张，其他背景图不占缓存。
+    final otherKey = await tester.runAsync(
+      () => AssetImage(
+        ProfileCover.assetOf(2),
+      ).obtainKey(ImageConfiguration.empty),
+    );
+    expect(
+      PaintingBinding.instance.imageCache.statusForKey(otherKey!).untracked,
+      isTrue,
+    );
   });
 }

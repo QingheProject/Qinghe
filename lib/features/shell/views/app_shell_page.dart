@@ -5,6 +5,7 @@ import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/features/home/views/home_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_page.dart';
+import 'package:qinghe_app/features/profile/widgets/profile_cover.dart';
 import 'package:qinghe_app/features/schedule/views/schedule_page.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 import 'package:qinghe_app/features/shell/widgets/app_navigation.dart';
@@ -23,58 +24,60 @@ class AppShellPage extends GetView<ShellController> {
   @override
   Widget build(BuildContext context) {
     final appearance = Get.find<AppearanceController>();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final useSideNavigation = constraints.maxWidth >= 900;
+    return ProfileCoverPrecache(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useSideNavigation = constraints.maxWidth >= 900;
 
-        return Obx(() {
-          final index = controller.currentIndex.value;
+          return Obx(() {
+            final index = controller.currentIndex.value;
 
-          return Scaffold(
-            backgroundColor: context.colors.canvas,
-            extendBody: !useSideNavigation,
-            // 键盘只影响当前输入页，不让整页 PageView 与底栏随键盘每帧重排。
-            resizeToAvoidBottomInset: false,
-            body: Row(
-              children: [
-                // 保持子组件位置固定，切换宽窄布局时页面状态不会重建。
-                if (useSideNavigation)
-                  AppSideRail(
-                    selectedIndex: index,
-                    onSelected: (value) => controller.selectSection(
-                      value,
-                      animate: !AppMotion.reduced(context),
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
-                Expanded(
-                  child: PageView(
-                    controller: controller.pageController,
-                    // 页面只通过导航切换，避免与课表左右滑动等手势冲突。
-                    physics: const NeverScrollableScrollPhysics(),
-                    onPageChanged: controller.onPageChanged,
-                    children: [
-                      for (final page in _pages) _KeepAlive(child: page),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            bottomNavigationBar: useSideNavigation
-                ? null
-                : AppTabBar(
-                    style: appearance.bottomBarStyle.value,
-                    motion: appearance.bottomBarMotion.value,
-                    selectedIndex: index,
-                    onSelected: (value) => controller.selectSection(
-                      value,
-                      animate: !AppMotion.reduced(context),
+            return Scaffold(
+              backgroundColor: context.colors.canvas,
+              extendBody: !useSideNavigation,
+              // 键盘只影响当前输入页，不让整页 PageView 与底栏随键盘每帧重排。
+              resizeToAvoidBottomInset: false,
+              body: Row(
+                children: [
+                  // 保持子组件位置固定，切换宽窄布局时页面状态不会重建。
+                  if (useSideNavigation)
+                    AppSideRail(
+                      selectedIndex: index,
+                      onSelected: (value) => controller.selectSection(
+                        value,
+                        animate: !AppMotion.reduced(context),
+                      ),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  Expanded(
+                    child: PageView(
+                      controller: controller.pageController,
+                      // 页面只通过导航切换，避免与课表左右滑动等手势冲突。
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: controller.onPageChanged,
+                      children: [
+                        for (final page in _pages) _KeepAlive(child: page),
+                      ],
                     ),
                   ),
-          );
-        });
-      },
+                ],
+              ),
+              bottomNavigationBar: useSideNavigation
+                  ? null
+                  : AppTabBar(
+                      style: appearance.bottomBarStyle.value,
+                      motion: appearance.bottomBarMotion.value,
+                      selectedIndex: index,
+                      onSelected: (value) => controller.selectSection(
+                        value,
+                        animate: !AppMotion.reduced(context),
+                      ),
+                    ),
+            );
+          });
+        },
+      ),
     );
   }
 }

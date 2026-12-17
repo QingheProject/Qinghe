@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -178,6 +178,12 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       await _profile.saveAvatarImage(avatarImage);
       await _profile.saveBackgroundImage(backgroundImage);
       if (!mounted) return;
+      // 先把新背景图解码好，返回「我的」页时不用等。
+      precacheProfileCover(
+        context,
+        backgroundIndex: _background,
+        imagePath: backgroundImage,
+      );
       Navigator.of(context).pop(true);
     } on Exception {
       if (!mounted) return;
