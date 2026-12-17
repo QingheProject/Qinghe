@@ -31,6 +31,35 @@ import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
+/// 周视图用到的外观设置快照。
+///
+/// 周视图网格在 `PageView` 的 itemBuilder 里按需构建，那时读 Rx 不会被 `Obx`
+/// 记录成依赖；所以在 `Obx` 作用域里先取好值，改完外观设置课表才会立刻重绘。
+typedef _WeekStyle = ({
+  double rowHeight,
+  CourseColorScheme colorScheme,
+  double saturation,
+  double cardWidth,
+  double cardInset,
+  double verticalInset,
+  double cardOpacity,
+  double cardRadius,
+  bool showBorder,
+  double borderWidth,
+  bool showTopLine,
+  bool showLocation,
+  bool showTeacher,
+  ScheduleTextLayout textLayout,
+  bool showTime,
+  ScheduleTimeAlignment timeAlignment,
+  List<String> startTimes,
+  int periodDuration,
+  ScheduleRailTextLayout railTextLayout,
+  bool showCurrentTimeLine,
+  bool showGridLines,
+  bool showWeekend,
+});
+
 class SchedulePage extends GetView<ScheduleController> {
   const SchedulePage({super.key});
 
@@ -135,16 +164,14 @@ class SchedulePage extends GetView<ScheduleController> {
   /// 周视图的一页：星期表头 + 节次网格。分页时整页跟着手指一起移动。
   Widget _weekPage(
     BuildContext context,
-    AppearanceController appearance,
+    _WeekStyle style,
     List<DateTime> days,
     bool active, {
     ({int dayIndex, int period})? ghost,
   }) {
-    final config = controller.activeTimetable?.config;
-    final railTextLayout = appearance.scheduleRailTextLayout.value;
     final timeRailWidth = SchedulePeriodLabel.railWidthFor(
-      showTime: appearance.scheduleShowTime.value,
-      textLayout: railTextLayout,
+      showTime: style.showTime,
+      textLayout: style.railTextLayout,
     );
     return Column(
       children: [
@@ -171,31 +198,27 @@ class SchedulePage extends GetView<ScheduleController> {
               today: controller.today,
               currentMinute: controller.currentMinute,
               timeRailWidth: timeRailWidth,
-              rowHeight: appearance.scheduleRowHeight.value,
-              colorScheme: appearance.courseColorScheme.value,
-              saturation: appearance.scheduleCourseSaturation.value,
-              cardWidthFactor: appearance.scheduleCardWidth.value,
-              cardInset: appearance.scheduleCardInset.value,
-              verticalInset: appearance.scheduleVerticalInset.value,
-              cardOpacity: appearance.scheduleCardOpacity.value,
-              cardRadius: appearance.scheduleCardRadius.value,
-              showBorder: appearance.scheduleShowBorder.value,
-              borderWidth: appearance.scheduleBorderWidth.value,
-              showTopLine: appearance.scheduleShowTopLine.value,
-              showLocation: appearance.scheduleShowLocation.value,
-              showTeacher: appearance.scheduleShowTeacher.value,
-              textLayout: appearance.scheduleTextLayout.value,
-              showTime: appearance.scheduleShowTime.value,
-              timeAlignment: appearance.scheduleTimeAlignment.value,
-              startTimes:
-                  config?.periodStartTimes ??
-                  appearance.scheduleStartTimes.toList(),
-              periodDuration:
-                  config?.periodDurationMinutes ??
-                  appearance.schedulePeriodDuration.value.round(),
-              railTextLayout: railTextLayout,
-              showCurrentTimeLine: appearance.scheduleShowCurrentTimeLine.value,
-              showGridLines: appearance.scheduleShowGridLines.value,
+              rowHeight: style.rowHeight,
+              colorScheme: style.colorScheme,
+              saturation: style.saturation,
+              cardWidthFactor: style.cardWidth,
+              cardInset: style.cardInset,
+              verticalInset: style.verticalInset,
+              cardOpacity: style.cardOpacity,
+              cardRadius: style.cardRadius,
+              showBorder: style.showBorder,
+              borderWidth: style.borderWidth,
+              showTopLine: style.showTopLine,
+              showLocation: style.showLocation,
+              showTeacher: style.showTeacher,
+              textLayout: style.textLayout,
+              showTime: style.showTime,
+              timeAlignment: style.timeAlignment,
+              startTimes: style.startTimes,
+              periodDuration: style.periodDuration,
+              railTextLayout: style.railTextLayout,
+              showCurrentTimeLine: style.showCurrentTimeLine,
+              showGridLines: style.showGridLines,
               ghost: active ? ghost : null,
               onTapSlot: (dayIndex, period) =>
                   _handleSlotTap(controller, days, dayIndex, period),
@@ -226,6 +249,38 @@ class SchedulePage extends GetView<ScheduleController> {
     );
   }
 
+  /// 在 Obx 作用域里取出周视图要用的外观设置。
+  _WeekStyle _weekStyle(AppearanceController appearance) {
+    final config = controller.activeTimetable?.config;
+    return (
+      rowHeight: appearance.scheduleRowHeight.value,
+      colorScheme: appearance.courseColorScheme.value,
+      saturation: appearance.scheduleCourseSaturation.value,
+      cardWidth: appearance.scheduleCardWidth.value,
+      cardInset: appearance.scheduleCardInset.value,
+      verticalInset: appearance.scheduleVerticalInset.value,
+      cardOpacity: appearance.scheduleCardOpacity.value,
+      cardRadius: appearance.scheduleCardRadius.value,
+      showBorder: appearance.scheduleShowBorder.value,
+      borderWidth: appearance.scheduleBorderWidth.value,
+      showTopLine: appearance.scheduleShowTopLine.value,
+      showLocation: appearance.scheduleShowLocation.value,
+      showTeacher: appearance.scheduleShowTeacher.value,
+      textLayout: appearance.scheduleTextLayout.value,
+      showTime: appearance.scheduleShowTime.value,
+      timeAlignment: appearance.scheduleTimeAlignment.value,
+      startTimes:
+          config?.periodStartTimes ?? appearance.scheduleStartTimes.toList(),
+      periodDuration:
+          config?.periodDurationMinutes ??
+          appearance.schedulePeriodDuration.value.round(),
+      railTextLayout: appearance.scheduleRailTextLayout.value,
+      showCurrentTimeLine: appearance.scheduleShowCurrentTimeLine.value,
+      showGridLines: appearance.scheduleShowGridLines.value,
+      showWeekend: appearance.scheduleShowWeekend.value,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appearance = Get.find<AppearanceController>();
@@ -235,6 +290,7 @@ class SchedulePage extends GetView<ScheduleController> {
         final isWeek = controller.viewMode.value == ScheduleViewMode.week;
         // 占位格要在 Obx 作用域里读取，分页里的页面才会随它重建。
         final ghost = controller.ghostSlot.value;
+        final style = _weekStyle(appearance);
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
@@ -280,11 +336,11 @@ class SchedulePage extends GetView<ScheduleController> {
                         ? _ScheduleWeekPager(
                             key: const ValueKey('schedule-week-pages'),
                             controller: controller,
-                            showWeekend: appearance.scheduleShowWeekend.value,
+                            showWeekend: style.showWeekend,
                             ghost: ghost,
                             builder: (context, days, active) => _weekPage(
                               context,
-                              appearance,
+                              style,
                               days,
                               active,
                               ghost: ghost,
@@ -293,9 +349,8 @@ class SchedulePage extends GetView<ScheduleController> {
                         : ScheduleDayView(
                             key: const ValueKey('schedule-day-pages'),
                             controller: controller,
-                            colorScheme: appearance.courseColorScheme.value,
-                            saturation:
-                                appearance.scheduleCourseSaturation.value,
+                            colorScheme: style.colorScheme,
+                            saturation: style.saturation,
                           ),
                   ),
                 ),
