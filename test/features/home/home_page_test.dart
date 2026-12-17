@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
@@ -59,9 +59,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final shell = Get.find<ShellController>();
-    await shell.selectSection(3);
+    await shell.selectSection(3, animate: false);
     await tester.pump();
-    await shell.selectSection(0);
+    await shell.selectSection(0, animate: false);
     await tester.pump();
     expectHomeContent();
 
