@@ -51,14 +51,17 @@ class AppShellPage extends GetView<ShellController> {
                   else
                     const SizedBox.shrink(),
                   Expanded(
-                    child: PageView(
-                      controller: controller.pageController,
-                      // 页面只通过导航切换，避免与课表左右滑动等手势冲突。
-                      physics: const NeverScrollableScrollPhysics(),
-                      onPageChanged: controller.onPageChanged,
-                      children: [
-                        for (final page in _pages) _KeepAlive(child: page),
-                      ],
+                    child: _TabSwitchTransition(
+                      controller: controller,
+                      child: PageView(
+                        controller: controller.pageController,
+                        // 页面只通过导航切换，避免与课表左右滑动等手势冲突。
+                        physics: const NeverScrollableScrollPhysics(),
+                        onPageChanged: controller.onPageChanged,
+                        children: [
+                          for (final page in _pages) _KeepAlive(child: page),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -78,6 +81,57 @@ class AppShellPage extends GetView<ShellController> {
           });
         },
       ),
+    );
+  }
+}
+
+/// 底栏切换时的入场动画：新页面淡入并轻轻上浮，不做横向滑动。
+class _TabSwitchTransition extends StatefulWidget {
+  const _TabSwitchTransition({required this.controller, required this.child});
+
+  final ShellController controller;
+  final Widget child;
+
+  @override
+  State<_TabSwitchTransition> createState() => _TabSwitchTransitionState();
+}
+
+class _TabSwitchTransitionState extends State<_TabSwitchTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animation = AnimationController(
+    vsync: this,
+    duration: AppMotion.medium,
+    value: 1,
+  );
+  late final Animation<double> _opacity = _animation
+      .drive(CurveTween(curve: AppMotion.emphasized))
+      .drive(Tween(begin: 0.4, end: 1));
+  late final Animation<Offset> _offset = _animation
+      .drive(CurveTween(curve: AppMotion.emphasized))
+      .drive(Tween(begin: const Offset(0, 0.015), end: Offset.zero));
+  late final Worker _worker;
+
+  @override
+  void initState() {
+    super.initState();
+    _worker = ever(widget.controller.switchTick, (_) {
+      if (AppMotion.reduced(context)) return;
+      _animation.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _worker.dispose();
+    _animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(position: _offset, child: widget.child),
     );
   }
 }

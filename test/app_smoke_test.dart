@@ -315,7 +315,7 @@ void main() {
     expect(shell.currentIndex.value, 1);
   });
 
-  testWidgets('底部导航切换页面播放横向移动动画', (tester) async {
+  testWidgets('底部导航切换页面直接到位并淡入', (tester) async {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     await tester.pumpWidget(const QingheApp());
     await tester.pumpAndSettle();
@@ -324,12 +324,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-schedule')));
     await tester.pump();
     expect(shell.currentIndex.value, 1);
-    await tester.pump(const Duration(milliseconds: 80));
-    final midway = shell.pageController.page ?? 0;
-    expect(midway, greaterThan(0));
-    expect(midway, lessThan(1));
+    // 不再横向滑动：直接到位，新页面淡入入场。
+    expect(shell.pageController.page, 1);
+    final fade = find
+        .ancestor(
+          of: find.byType(PageView),
+          matching: find.byType(FadeTransition),
+        )
+        .first;
+    expect(tester.widget<FadeTransition>(fade).opacity.value, lessThan(1));
     await tester.pumpAndSettle();
     expect(shell.pageController.page, 1);
+    expect(tester.widget<FadeTransition>(fade).opacity.value, 1);
     expect(tester.takeException(), isNull);
   });
 
