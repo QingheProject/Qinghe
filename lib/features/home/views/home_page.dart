@@ -62,13 +62,14 @@ class _HomePageState extends State<HomePage> {
         final lessons = _controller.lessons;
         final minute = _controller.minuteOfDay;
         final teachingWeek = _controller.teachingWeek;
-        final courseActivity = _controller.courseActivity;
         final school = Get.find<StudentProfileController>().school;
         final academic = Get.find<LocalAcademicRepository>().latestFor(school);
         final gpaMaximum = SchoolRegistry.forSchool(school)?.gpaMaximum;
         final appearance = Get.isRegistered<AppearanceController>()
             ? Get.find<AppearanceController>()
             : null;
+        final showCourseRhythm =
+            appearance?.scheduleShowCourseRhythm.value ?? false;
         void openLesson(LessonOccurrence lesson) =>
             showLessonDialog(context, lesson, date: now);
         void openAcademics(AcademicSnapshot snapshot) => openJwxtGradesPage(
@@ -134,11 +135,15 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          _HomeSection(
-            icon: AppIcons.table,
-            title: '课程节奏',
-            child: CourseActivityHeatmap(activity: courseActivity, today: now),
-          ),
+          if (showCourseRhythm)
+            _HomeSection(
+              icon: AppIcons.table,
+              title: '课程节奏',
+              child: CourseActivityHeatmap(
+                activity: _controller.courseActivity,
+                today: now,
+              ),
+            ),
           _HomeSection(
             icon: AppIcons.school,
             title: '学业概览',

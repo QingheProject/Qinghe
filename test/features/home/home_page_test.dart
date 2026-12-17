@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
+import 'package:qinghe_app/app/appearance_controller.dart';
+import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/student_profile_controller.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/app/widgets/app_academic_summary.dart';
@@ -28,7 +30,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('课表动画只在启动页播放，进入和返回首页直接展示内容', (tester) async {
     addTearDown(Get.reset);
-    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarding_completed': true,
+      'schedule_show_course_rhythm': true,
+    });
     await tester.pumpWidget(const QingheApp());
     expect(
       find.descendant(
@@ -66,6 +71,30 @@ void main() {
     expectHomeContent();
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('课程节奏默认关闭，在课表外观打开后首页才显示', (tester) async {
+    addTearDown(Get.reset);
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    expect(find.text('课程节奏'), findsNothing);
+    expect(find.byType(CourseActivityHeatmap), findsNothing);
+
+    Get.toNamed<void>(AppRoutes.scheduleAppearance);
+    await tester.pumpAndSettle();
+    final rhythmSwitch = find.byKey(
+      const ValueKey('schedule-course-rhythm-switch'),
+    );
+    await tester.ensureVisible(rhythmSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(rhythmSwitch);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('课程节奏'), findsOneWidget);
+    expect(find.byType(CourseActivityHeatmap), findsOneWidget);
   });
 
   testWidgets('首页按时间展示当天课程和考试，考试独占一天时也会出现', (tester) async {
@@ -164,6 +193,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final profile = Get.put(StudentProfileController());
     await profile.save(school: swustSource.school, nickname: '');
+    Get.put(AppearanceController()).scheduleShowCourseRhythm.value = true;
     final academics = Get.put(LocalAcademicRepository());
     Get.put(
       HomeController(

@@ -34,6 +34,7 @@ class AppearanceController extends GetxService {
   static const _scheduleShowTopLineKey = 'schedule_show_top_line';
   static const _scheduleShowLocationKey = 'schedule_show_location';
   static const _scheduleShowTeacherKey = 'schedule_show_teacher';
+  static const _scheduleShowCourseRhythmKey = 'schedule_show_course_rhythm';
   static const _scheduleShowTimeKey = 'schedule_show_time';
   static const _scheduleShowCurrentTimeLineKey =
       'schedule_show_current_time_line';
@@ -75,6 +76,7 @@ class AppearanceController extends GetxService {
   final scheduleShowTopLine = true.obs;
   final scheduleShowLocation = true.obs;
   final scheduleShowTeacher = false.obs;
+  final scheduleShowCourseRhythm = false.obs;
   final scheduleShowTime = true.obs;
   final scheduleShowCurrentTimeLine = true.obs;
   final scheduleShowWeekend = true.obs;
@@ -176,6 +178,8 @@ class AppearanceController extends GetxService {
         preferences.getBool(_scheduleShowLocationKey) ?? true;
     scheduleShowTeacher.value =
         preferences.getBool(_scheduleShowTeacherKey) ?? false;
+    scheduleShowCourseRhythm.value =
+        preferences.getBool(_scheduleShowCourseRhythmKey) ?? false;
     scheduleShowTime.value = preferences.getBool(_scheduleShowTimeKey) ?? true;
     scheduleShowCurrentTimeLine.value =
         preferences.getBool(_scheduleShowCurrentTimeLineKey) ?? true;
@@ -357,6 +361,12 @@ class AppearanceController extends GetxService {
     scheduleShowTeacher.value = value;
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_scheduleShowTeacherKey, value);
+  }
+
+  Future<void> setScheduleShowCourseRhythm(bool value) async {
+    scheduleShowCourseRhythm.value = value;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_scheduleShowCourseRhythmKey, value);
   }
 
   Future<void> setScheduleShowTime(bool value) async {
