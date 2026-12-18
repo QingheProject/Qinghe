@@ -78,14 +78,23 @@ class TodayLessons extends StatelessWidget {
       children: [
         if (entries.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
+            key: const ValueKey('today-lessons-empty'),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl),
             child: Column(
               children: [
-                Icon(AppIcons.sun, size: 22, color: colors.inkFaint),
-                const SizedBox(height: AppSpace.sm),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Icon(AppIcons.sun, size: 22, color: colors.accent),
+                ),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   '今天没有课程',
-                  style: text.bodySmall?.copyWith(color: colors.inkMuted),
+                  style: text.titleMedium,
                   textAlign: TextAlign.center,
                 ),
               ],
