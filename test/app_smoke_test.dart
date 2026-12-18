@@ -187,6 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
     expect(find.byKey(const ValueKey('import-json')), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-scan')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsNothing);
@@ -642,6 +643,7 @@ void main() {
     final jwxt = find.byKey(const ValueKey('import-jwxt'));
     expect(jwxt.hitTestable(), findsOneWidget);
     expect(find.byKey(const ValueKey('import-json')), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-scan')), findsOneWidget);
 
     // 学期与节次已独立成页，配置与保存都在该页完成。
     await tester.tap(find.text('下一步'));
@@ -1102,7 +1104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('import-pick-school')), findsNothing);
     // 导入入口的按压反馈与其他列表行一致。
-    for (final key in ['import-jwxt', 'import-json']) {
+    for (final key in ['import-jwxt', 'import-json', 'import-scan']) {
       final pressable = tester.widget<Pressable>(
         find.descendant(
           of: find.byKey(ValueKey(key)),

@@ -64,6 +64,24 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
     }
   }
 
+  /// 打开扫码页；二维码导入成功会直接写进课表，这里只负责收尾。
+  Future<void> _openScan() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final imported = await Get.toNamed<Object?>(AppRoutes.qrScan);
+      if (!mounted || imported != true) return;
+      if (widget.firstRun) {
+        await Get.find<AppSession>().completeOnboarding();
+        if (mounted) Get.offAllNamed<void>(AppRoutes.shell);
+      } else {
+        Get.back<void>();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// 打开学校列表选择学校；选中后写回个人信息。
   Future<void> _pickSchool() async {
     // 路由按 void 注册，取通用返回值再自行校验，避免与路由泛型耦合。
@@ -152,7 +170,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
     final draft = _draft;
     return SetupPage(
       title: '导入数据',
-      description: '从教务系统读取课表、考试和成绩，或粘贴 JSON 导入课表。',
+      description: '从教务系统读取课表、考试和成绩，或粘贴 JSON、扫码导入课表。',
       step: widget.firstRun ? 1 : null,
       stepCount: 3,
       actions: [
@@ -175,6 +193,7 @@ class _TimetableImportPageState extends State<TimetableImportPage> {
             ruleCount: draft?.rules.length ?? 0,
             onJson: _busy ? null : _openJson,
             onSchool: _busy ? null : _openJwxt,
+            onScan: _busy ? null : _openScan,
             onClear: _busy ? null : _clearDraft,
           ),
         ),

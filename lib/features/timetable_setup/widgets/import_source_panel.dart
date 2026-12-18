@@ -4,13 +4,14 @@ import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 导入方式：教务系统或粘贴 JSON，以及当前待导入数据。
+/// 导入方式：教务系统、粘贴 JSON 或扫码，以及当前待导入数据。
 class ImportSourcePanel extends StatelessWidget {
   const ImportSourcePanel({
     required this.schoolSubtitle,
     required this.ruleCount,
     required this.onJson,
     required this.onSchool,
+    required this.onScan,
     required this.onClear,
     this.draftLabel,
     super.key,
@@ -27,6 +28,9 @@ class ImportSourcePanel extends StatelessWidget {
 
   /// 使用教务系统导入。
   final VoidCallback? onSchool;
+
+  /// 扫描课表二维码导入。
+  final VoidCallback? onScan;
   final VoidCallback? onClear;
 
   @override
@@ -50,6 +54,14 @@ class ImportSourcePanel extends StatelessWidget {
           title: '粘贴 JSON',
           subtitle: '直接输入课表 JSON，可插入模板',
           onTap: onJson,
+        ),
+        const SizedBox(height: AppSpace.sm),
+        _SourceButton(
+          key: const ValueKey('import-scan'),
+          icon: AppIcons.scan,
+          title: '扫码导入',
+          subtitle: '扫描同学分享的课表二维码',
+          onTap: onScan,
         ),
         if (loaded) ...[
           const SizedBox(height: AppSpace.sm),
