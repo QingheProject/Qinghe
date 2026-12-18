@@ -120,8 +120,12 @@ class _TodoSwipeActionsState extends State<TodoSwipeActions>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final error = Theme.of(context).colorScheme.error;
-    final onError = Theme.of(context).colorScheme.onError;
+    final scheme = Theme.of(context).colorScheme;
+    final error = scheme.error;
+    // 暗色下按钮上的文字与图标统一用白色。
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onEdit = isDark ? Colors.white : colors.onAccent;
+    final onDelete = isDark ? Colors.white : scheme.onError;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -147,7 +151,7 @@ class _TodoSwipeActionsState extends State<TodoSwipeActions>
                         icon: AppIcons.edit,
                         label: '编辑',
                         background: colors.accent,
-                        foreground: colors.onAccent,
+                        foreground: onEdit,
                         onTap: () => _runAction(widget.onEdit),
                       ),
                       _SwipeActionButton(
@@ -155,7 +159,7 @@ class _TodoSwipeActionsState extends State<TodoSwipeActions>
                         icon: AppIcons.delete,
                         label: '删除',
                         background: error,
-                        foreground: onError,
+                        foreground: onDelete,
                         onTap: () => _runAction(widget.onDelete),
                       ),
                     ],

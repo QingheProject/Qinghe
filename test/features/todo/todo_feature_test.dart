@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
+import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
 import 'package:qinghe_app/app/widgets/strike_text.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_rule.dart';
 import 'package:qinghe_app/data/repositories/local_todo_repository.dart';
+import 'package:qinghe_app/features/todo/widgets/todo_swipe_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _now = DateTime.now();
@@ -482,5 +484,32 @@ void main() {
     final repo = Get.find<LocalTodoRepository>();
     expect(repo.items.single.date, isNull);
     expect(repo.items.single.time, matches(RegExp(r'^\d{2}:\d{2}$')));
+  });
+
+  testWidgets('暗色模式下待办左滑按钮的文字与图标用白色', (tester) async {
+    final openRow = ValueNotifier<String?>(null);
+    addTearDown(openRow.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: TodoSwipeActions(
+            id: 'todo-1',
+            openRow: openRow,
+            onEdit: () {},
+            onDelete: () {},
+            child: const SizedBox(height: 60),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Icon>(find.byIcon(AppIcons.edit)).color, Colors.white);
+    expect(tester.widget<Text>(find.text('编辑')).style?.color, Colors.white);
+    expect(
+      tester.widget<Icon>(find.byIcon(AppIcons.delete)).color,
+      Colors.white,
+    );
+    expect(tester.widget<Text>(find.text('删除')).style?.color, Colors.white);
   });
 }
