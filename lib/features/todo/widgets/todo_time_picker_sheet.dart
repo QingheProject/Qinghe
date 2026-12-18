@@ -1,31 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
-/// 时间选择结果；[time] 为空表示不设置时间。
-class TodoTimeSelection {
-  const TodoTimeSelection(this.time);
-
-  final String time;
-}
-
-Future<TodoTimeSelection?> showTodoTimePicker(
+/// 滚轮时间选择抽屉。
+///
+/// 选中即生效，每次改动都会回调 [onChanged]（空串表示不设置时间）；右上角只留关闭按钮。
+Future<void> showTodoTimePicker(
   BuildContext context, {
   String initialTime = '',
+  required ValueChanged<String> onChanged,
 }) {
-  return showAppSheet<TodoTimeSelection>(
+  return showAppSheet<void>(
     context: context,
-    builder: (_) => _TodoTimePickerSheet(initialTime: initialTime),
+    builder: (_) =>
+        _TodoTimePickerSheet(initialTime: initialTime, onChanged: onChanged),
   );
 }
 
 class _TodoTimePickerSheet extends StatefulWidget {
-  const _TodoTimePickerSheet({required this.initialTime});
+  const _TodoTimePickerSheet({
+    required this.initialTime,
+    required this.onChanged,
+  });
 
   final String initialTime;
+  final ValueChanged<String> onChanged;
 
   @override
   State<_TodoTimePickerSheet> createState() => _TodoTimePickerSheetState();
@@ -73,12 +74,15 @@ class _TodoTimePickerSheetState extends State<_TodoTimePickerSheet> {
       '${_hour.toString().padLeft(2, '0')}:'
       '${_minute.toString().padLeft(2, '0')}';
 
+  void _emit() => widget.onChanged(_noTime ? '' : _selectedTime);
+
   void _onHourChanged(int index) {
     if (_noTime && index == _initialHour) return;
     setState(() {
       _hour = index;
       _noTime = false;
     });
+    _emit();
   }
 
   void _onMinuteChanged(int index) {
@@ -87,6 +91,7 @@ class _TodoTimePickerSheetState extends State<_TodoTimePickerSheet> {
       _minute = index;
       _noTime = false;
     });
+    _emit();
   }
 
   void _jumpTo(int hour, int minute) {
@@ -97,6 +102,7 @@ class _TodoTimePickerSheetState extends State<_TodoTimePickerSheet> {
     });
     _hourController.jumpToItem(hour);
     _minuteController.jumpToItem(minute);
+    _emit();
   }
 
   @override
@@ -106,15 +112,6 @@ class _TodoTimePickerSheetState extends State<_TodoTimePickerSheet> {
     final now = DateTime.now();
     return AppSheet(
       title: '选择时间',
-      actions: [
-        AppBarActionButton(
-          key: const ValueKey('todo-time-confirm'),
-          label: '确定',
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(TodoTimeSelection(_noTime ? '' : _selectedTime)),
-        ),
-      ],
       children: [
         SizedBox(
           height: _itemExtent * 4,
@@ -179,7 +176,11 @@ class _TodoTimePickerSheetState extends State<_TodoTimePickerSheet> {
                 key: const ValueKey('todo-time-quick-none'),
                 label: '无',
                 selected: _noTime,
-                onTap: () => setState(() => _noTime = true),
+                onTap: () {
+                  if (_noTime) return;
+                  setState(() => _noTime = true);
+                  _emit();
+                },
               ),
             ),
             const SizedBox(width: AppSpace.sm),

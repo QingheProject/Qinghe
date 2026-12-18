@@ -358,7 +358,7 @@ void main() {
     expect(find.byKey(const ValueKey('todo-date-button')), findsOneWidget);
   });
 
-  testWidgets('待办日期抽屉支持滚轮与快捷日期，确认后回填', (tester) async {
+  testWidgets('待办日期抽屉支持滚轮与快捷日期，选择即回填', (tester) async {
     await _bootSchedule(tester);
     await tester.tap(find.byKey(const ValueKey('nav-todo')));
     await tester.pumpAndSettle();
@@ -379,7 +379,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('todo-date-quick-tomorrow')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('todo-date-confirm')));
+    await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('todo-save-button')));
@@ -460,7 +460,7 @@ void main() {
     expect(delegate.childCount, 11);
     await tester.tap(find.byKey(const ValueKey('todo-date-quick-none')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('todo-date-confirm')));
+    await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     expect(find.text('无日期'), findsOneWidget);
 
@@ -474,7 +474,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('todo-time-quick-now')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('todo-time-confirm')));
+    await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('todo-save-button')));

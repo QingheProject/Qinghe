@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 
@@ -10,31 +9,35 @@ DateTime _dayOnly(DateTime value) =>
 
 int _daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
-/// 日期选择结果；[date] 为空表示「无日期」。
-class TodoDateSelection {
-  const TodoDateSelection(this.date);
-
-  final DateTime? date;
-}
-
 /// 滚轮日期选择抽屉，年份覆盖 10 年并支持「无」与快捷日期。
-Future<TodoDateSelection?> showTodoDatePicker(
+///
+/// 选中即生效，每次改动都会回调 [onChanged]；右上角只留关闭按钮。
+Future<void> showTodoDatePicker(
   BuildContext context, {
   required DateTime? initialDate,
   required DateTime today,
+  required ValueChanged<DateTime?> onChanged,
 }) {
-  return showAppSheet<TodoDateSelection>(
+  return showAppSheet<void>(
     context: context,
-    builder: (_) =>
-        _TodoDatePickerSheet(initialDate: initialDate, today: today),
+    builder: (_) => _TodoDatePickerSheet(
+      initialDate: initialDate,
+      today: today,
+      onChanged: onChanged,
+    ),
   );
 }
 
 class _TodoDatePickerSheet extends StatefulWidget {
-  const _TodoDatePickerSheet({required this.initialDate, required this.today});
+  const _TodoDatePickerSheet({
+    required this.initialDate,
+    required this.today,
+    required this.onChanged,
+  });
 
   final DateTime? initialDate;
   final DateTime today;
+  final ValueChanged<DateTime?> onChanged;
 
   @override
   State<_TodoDatePickerSheet> createState() => _TodoDatePickerSheetState();
@@ -90,10 +93,13 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
 
   DateTime? get _selectedDate => _noDate ? null : DateTime(_year, _month, _day);
 
+  void _emit() => widget.onChanged(_selectedDate);
+
   void _onYearChanged(int index) {
     if (index == 0) {
       if (_noDate) return;
       setState(() => _noDate = true);
+      _emit();
       return;
     }
     final year = _years[index - 1];
@@ -106,6 +112,7 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
       _day = day;
     });
     if (_dayController.hasClients) _dayController.jumpToItem(day - 1);
+    _emit();
   }
 
   void _onMonthChanged(int index) {
@@ -119,6 +126,7 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
       _day = day;
     });
     if (_dayController.hasClients) _dayController.jumpToItem(day - 1);
+    _emit();
   }
 
   void _onDayChanged(int index) {
@@ -126,11 +134,15 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
     final day = index + 1;
     if (day == _day) return;
     setState(() => _day = day);
+    _emit();
   }
 
   void _jumpTo(DateTime? date) {
     if (date == null) {
-      if (!_noDate) setState(() => _noDate = true);
+      if (!_noDate) {
+        setState(() => _noDate = true);
+        _emit();
+      }
       return;
     }
     final target = _dayOnly(date);
@@ -146,6 +158,7 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
     _yearController.jumpToItem(year - _years.first + 1);
     _monthController.jumpToItem(month - 1);
     _dayController.jumpToItem(day - 1);
+    _emit();
   }
 
   @override
@@ -169,14 +182,6 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
 
     return AppSheet(
       title: '选择截止日期',
-      actions: [
-        AppBarActionButton(
-          key: const ValueKey('todo-date-confirm'),
-          label: '确定',
-          onPressed: () =>
-              Navigator.of(context).pop(TodoDateSelection(_selectedDate)),
-        ),
-      ],
       children: [
         SizedBox(
           height: _itemExtent * 4,

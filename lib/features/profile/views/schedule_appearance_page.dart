@@ -7,7 +7,6 @@ import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
-import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/app_period_edit_row.dart';
@@ -1199,16 +1198,10 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
       title: '自定义节次时间',
       subtitle: '下课时间按每节课时长自动计算。',
       maxHeightFactor: 0.9,
-      actions: [
-        AppBarActionButton(
-          key: const ValueKey('schedule-time-save'),
-          label: '保存',
-          onPressed: _save,
-        ),
-      ],
       children: [
         Form(
           key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1235,6 +1228,7 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
                   semanticFormatterCallback: (value) =>
                       '每节课时长，${value.round()} 分钟',
                   onChanged: (value) => setState(() => _duration = value),
+                  onChangeEnd: (_) => _apply(),
                 ),
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
@@ -1261,7 +1255,10 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
                       ],
                       decoration: const InputDecoration(hintText: 'HH:mm'),
                       validator: _validateTime,
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) {
+                        setState(() {});
+                        _apply();
+                      },
                     ),
                   ),
                 ),
@@ -1281,12 +1278,11 @@ class _TimeEditorSheetState extends State<_TimeEditorSheet> {
     return null;
   }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    await widget.onSave([
-      for (final controller in _controllers) controller.text,
-    ], _duration);
-    if (mounted) Navigator.of(context).pop();
+  /// 改动即生效：所有时间都合法时才写回。
+  void _apply() {
+    final times = [for (final controller in _controllers) controller.text];
+    if (times.any((time) => _validateTime(time) != null)) return;
+    widget.onSave(times, _duration);
   }
 }
 

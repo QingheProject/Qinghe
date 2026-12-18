@@ -882,7 +882,7 @@ void main() {
       find.byKey(const ValueKey('schedule-time-0')),
       '08:15',
     );
-    await tester.tap(find.byKey(const ValueKey('schedule-time-save')));
+    await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     expect(appearance.scheduleStartTimes.first, '08:15');
     expect(appearance.schedulePeriodDuration.value, greaterThan(45));

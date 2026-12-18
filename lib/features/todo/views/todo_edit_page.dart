@@ -94,20 +94,22 @@ class _TodoEditPageState extends State<TodoEditPage> {
 
   Future<void> _pickDate() async {
     FocusScope.of(context).unfocus();
-    final picked = await showTodoDatePicker(
+    await showTodoDatePicker(
       context,
       initialDate: _date,
       today: _today,
+      onChanged: (date) =>
+          setState(() => _date = date == null ? null : _dayOnly(date)),
     );
-    if (picked == null || !mounted) return;
-    setState(() => _date = picked.date == null ? null : _dayOnly(picked.date!));
   }
 
   Future<void> _pickTime() async {
     FocusScope.of(context).unfocus();
-    final picked = await showTodoTimePicker(context, initialTime: _time);
-    if (picked == null || !mounted) return;
-    setState(() => _time = picked.time);
+    await showTodoTimePicker(
+      context,
+      initialTime: _time,
+      onChanged: (time) => setState(() => _time = time),
+    );
   }
 
   @override

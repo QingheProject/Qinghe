@@ -88,14 +88,18 @@ class _TimetableManagerPageState extends State<TimetableManagerPage> {
   }
 
   Future<void> _rename(Timetable table) async {
-    final name = await showAppSheet<String>(
+    await showAppSheet<void>(
       context: context,
-      builder: (_) => _RenameSheet(initial: table.config.name),
+      builder: (_) => _RenameSheet(
+        initial: table.config.name,
+        onChanged: (name) => _applyRename(table, name),
+      ),
     );
-    if (!mounted || name == null) return;
+  }
+
+  Future<void> _applyRename(Timetable table, String name) async {
     try {
       await _repository.rename(table.id, name);
-      if (mounted) await showAppToast(context, '课表已重命名');
     } on FormatException catch (error) {
       if (mounted) await showAppToast(context, error.message);
     }
@@ -220,9 +224,10 @@ class _TimetableManagerPageState extends State<TimetableManagerPage> {
 }
 
 class _RenameSheet extends StatefulWidget {
-  const _RenameSheet({required this.initial});
+  const _RenameSheet({required this.initial, required this.onChanged});
 
   final String initial;
+  final ValueChanged<String> onChanged;
 
   @override
   State<_RenameSheet> createState() => _RenameSheetState();
@@ -230,6 +235,7 @@ class _RenameSheet extends StatefulWidget {
 
 class _RenameSheetState extends State<_RenameSheet> {
   late final _controller = TextEditingController(text: widget.initial);
+  late String _applied = widget.initial;
 
   @override
   void dispose() {
@@ -237,10 +243,12 @@ class _RenameSheetState extends State<_RenameSheet> {
     super.dispose();
   }
 
-  void _submit() {
-    final name = _controller.text.trim();
-    if (name.isEmpty) return;
-    Navigator.of(context).pop(name);
+  /// 输入即改名；空白与没变化时不提交。
+  void _onChanged(String value) {
+    final name = value.trim();
+    if (name.isEmpty || name == _applied) return;
+    _applied = name;
+    widget.onChanged(name);
   }
 
   @override
@@ -248,13 +256,6 @@ class _RenameSheetState extends State<_RenameSheet> {
     final text = Theme.of(context).textTheme;
     return AppSheet(
       title: '重命名课表',
-      actions: [
-        AppBarActionButton(
-          key: const ValueKey('timetable-rename-save'),
-          label: '保存',
-          onPressed: _controller.text.trim().isEmpty ? null : _submit,
-        ),
-      ],
       children: [
         TextField(
           key: const ValueKey('timetable-rename-field'),
@@ -262,8 +263,8 @@ class _RenameSheetState extends State<_RenameSheet> {
           autofocus: true,
           maxLength: 80,
           textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _submit(),
+          onChanged: _onChanged,
+          onSubmitted: (_) => Navigator.of(context).pop(),
           style: text.bodyMedium,
           decoration: const InputDecoration(
             counterText: '',

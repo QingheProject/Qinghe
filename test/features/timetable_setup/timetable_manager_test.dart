@@ -107,7 +107,7 @@ void main() {
       '改名后的学期',
     );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('timetable-rename-save')));
+    await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
     expect(repo.find(first.id)!.config.name, '改名后的学期');
     expect(find.text('改名后的学期'), findsOneWidget);
