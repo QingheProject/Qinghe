@@ -86,6 +86,16 @@ class LocalTimetableRepository implements TimetableSource {
     ];
   }
 
+  /// 新建课表时微秒可能相同，保证编号唯一。
+  String _newId() {
+    final stamp = DateTime.now().microsecondsSinceEpoch.toString();
+    var id = stamp;
+    for (var suffix = 1; find(id) != null; suffix++) {
+      id = '$stamp-$suffix';
+    }
+    return id;
+  }
+
   /// 保存导入结果；[exams] 为空时保留原有考试安排。
   Future<void> save(
     TimetableImportPreview preview, {
@@ -97,7 +107,7 @@ class LocalTimetableRepository implements TimetableSource {
       throw const FormatException('学期已发生变化，请重新生成预览。');
     }
     final table = Timetable(
-      id: base?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id: base?.id ?? _newId(),
       config: preview.config,
       rules: preview.rules,
       exams: exams ?? base?.exams ?? const [],
