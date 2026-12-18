@@ -99,6 +99,15 @@ class AppearancePage extends GetView<AppearanceController> {
                     ),
                   ],
                 ),
+                const SizedBox(height: AppSpace.xl),
+                _SwitchSection(
+                  key: const ValueKey('appearance-course-rhythm-switch'),
+                  title: '首页课程节奏',
+                  subtitle: '在首页显示每周课程活跃度热力表',
+                  icon: AppIcons.table,
+                  value: controller.scheduleShowCourseRhythm.value,
+                  onChanged: controller.setScheduleShowCourseRhythm,
+                ),
               ],
             ),
           ),
@@ -216,6 +225,59 @@ class _ChoiceSection<T> extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// 带开关的一行设置。
+class _SwitchSection extends StatelessWidget {
+  const _SwitchSection({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: colors.line.withValues(alpha: 0.7)),
+      ),
+      child: SwitchListTile(
+        value: value,
+        onChanged: onChanged,
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+        secondary: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: colors.accentSoft,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Icon(icon, size: 16, color: colors.accent),
+        ),
+        title: Text(
+          title,
+          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: text.bodySmall?.copyWith(color: colors.inkMuted),
+        ),
+      ),
     );
   }
 }

@@ -73,7 +73,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('课程节奏默认关闭，在课表外观打开后首页才显示', (tester) async {
+  testWidgets('课程节奏默认关闭，在设置的外观里打开后首页才显示', (tester) async {
     addTearDown(Get.reset);
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     await tester.pumpWidget(const QingheApp());
@@ -81,12 +81,16 @@ void main() {
     expect(find.text('课程节奏'), findsNothing);
     expect(find.byType(CourseActivityHeatmap), findsNothing);
 
-    Get.toNamed<void>(AppRoutes.scheduleAppearance);
+    Get.toNamed<void>(AppRoutes.appearance);
     await tester.pumpAndSettle();
     final rhythmSwitch = find.byKey(
-      const ValueKey('schedule-course-rhythm-switch'),
+      const ValueKey('appearance-course-rhythm-switch'),
     );
-    await tester.ensureVisible(rhythmSwitch);
+    await tester.dragUntilVisible(
+      rhythmSwitch,
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
     await tester.pumpAndSettle();
     await tester.tap(rhythmSwitch);
     await tester.pumpAndSettle();

@@ -263,13 +263,6 @@ class ScheduleAppearancePage extends GetView<AppearanceController> {
                           description: '在空间足够时显示教师',
                           value: controller.scheduleShowTeacher.value,
                           onChanged: controller.setScheduleShowTeacher,
-                        ),
-                        _SwitchSetting(
-                          key: const ValueKey('schedule-course-rhythm-switch'),
-                          title: '课程节奏',
-                          description: '在首页显示每周课程活跃度热力表',
-                          value: controller.scheduleShowCourseRhythm.value,
-                          onChanged: controller.setScheduleShowCourseRhythm,
                           showDivider: false,
                         ),
                       ],
