@@ -20,16 +20,12 @@ class TodoDraft {
     required this.title,
     required this.date,
     required this.time,
-    required this.note,
-    required this.priority,
     required this.important,
   });
 
   final String title;
   final DateTime? date;
   final String time;
-  final String note;
-  final int priority;
   final bool important;
 }
 
@@ -46,11 +42,9 @@ class TodoEditPage extends StatefulWidget {
 
 class _TodoEditPageState extends State<TodoEditPage> {
   final _title = TextEditingController();
-  final _note = TextEditingController();
   late final DateTime _today;
   late DateTime? _date;
   String _time = '';
-  int _priority = 0;
   bool _important = false;
 
   @override
@@ -63,17 +57,14 @@ class _TodoEditPageState extends State<TodoEditPage> {
       return;
     }
     _title.text = initial.title;
-    _note.text = initial.note;
     _date = initial.day;
     _time = initial.time;
-    _priority = initial.priority;
     _important = initial.important;
   }
 
   @override
   void dispose() {
     _title.dispose();
-    _note.dispose();
     super.dispose();
   }
 
@@ -96,8 +87,6 @@ class _TodoEditPageState extends State<TodoEditPage> {
         title: _title.text.trim(),
         date: _date,
         time: _time,
-        note: _note.text.trim(),
-        priority: _priority,
         important: _important,
       ),
     );
@@ -186,84 +175,11 @@ class _TodoEditPageState extends State<TodoEditPage> {
           onTap: _pickTime,
         ),
         const SizedBox(height: AppSpace.lg),
-        Text('优先级', style: text.labelMedium),
-        const SizedBox(height: AppSpace.sm),
-        Row(
-          children: [
-            for (var level = 0; level < todoPriorityLabels.length; level++) ...[
-              if (level > 0) const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: _PriorityOption(
-                  key: ValueKey('todo-priority-$level'),
-                  label: todoPriorityLabels[level],
-                  selected: _priority == level,
-                  onTap: () => setState(() => _priority = level),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: AppSpace.lg),
-        Text('备注（可选）', style: text.labelMedium),
-        const SizedBox(height: AppSpace.sm),
-        TextField(
-          key: const ValueKey('todo-note-field'),
-          controller: _note,
-          maxLength: 200,
-          maxLines: 3,
-          minLines: 2,
-          textInputAction: TextInputAction.newline,
-          style: text.bodyMedium,
-          decoration: const InputDecoration(
-            hintText: '补充说明、资料位置等',
-            counterText: '',
-          ),
-        ),
-        const SizedBox(height: AppSpace.lg),
         Text(
           '待办会同步显示在对应日期的周课表与日课表。',
           style: text.bodySmall?.copyWith(color: colors.inkMuted),
         ),
       ],
-    );
-  }
-}
-
-class _PriorityOption extends StatelessWidget {
-  const _PriorityOption({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
-    return Pressable(
-      onTap: onTap,
-      selected: selected,
-      semanticLabel: '$label优先级',
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      color: selected ? colors.accentSoft : colors.surfaceMuted,
-      pressedColor: context.buttonSurface,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-        child: Center(
-          child: Text(
-            label,
-            style: text.labelMedium?.copyWith(
-              color: selected ? colors.accent : colors.inkMuted,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

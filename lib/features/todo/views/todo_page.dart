@@ -42,9 +42,6 @@ String _shortDayLabel(DateTime? day, DateTime today) {
 
 int _comparePending(TodoItem left, TodoItem right) {
   if (left.important != right.important) return left.important ? -1 : 1;
-  if (left.priority != right.priority) {
-    return right.priority.compareTo(left.priority);
-  }
   final byTime = left.time.compareTo(right.time);
   if (byTime != 0) return byTime;
   return left.title.compareTo(right.title);
@@ -79,8 +76,6 @@ class _TodoPageState extends State<TodoPage> {
       title: result.title,
       date: result.date,
       time: result.time,
-      note: result.note,
-      priority: result.priority,
       important: result.important,
     );
     if (mounted) await showAppToast(context, '待办已添加');
@@ -98,8 +93,6 @@ class _TodoPageState extends State<TodoPage> {
       title: result.title,
       date: result.date,
       time: result.time,
-      note: result.note,
-      priority: result.priority,
       important: result.important,
     );
     if (mounted) await showAppToast(context, '待办已更新');
@@ -771,15 +764,6 @@ class _TodoTile extends StatelessWidget {
           color: item.done ? colors.inkMuted : colors.accent,
           background: item.done ? colors.surfaceMuted : colors.accentSoft,
         ),
-      if (item.priority > 0)
-        _MetaChip(
-          icon: AppIcons.textTop,
-          label: '${todoPriorityLabels[item.priority]}优先级',
-          color: item.priority == 3 ? colors.accent : colors.inkMuted,
-          background: item.priority == 3
-              ? colors.accentSoft
-              : colors.surfaceMuted,
-        ),
     ];
     final card = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -863,20 +847,6 @@ class _TodoTile extends StatelessWidget {
                         if (meta.isNotEmpty) ...[
                           const SizedBox(height: 7),
                           Wrap(spacing: 6, runSpacing: 4, children: meta),
-                        ],
-                        if (item.note.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            item.note,
-                            key: ValueKey('todo-note-${item.id}'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall?.copyWith(
-                              color: item.done
-                                  ? colors.inkFaint
-                                  : colors.inkMuted,
-                            ),
-                          ),
                         ],
                       ],
                     ),
