@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const onboarding = '/welcome';
   static const appearance = '/appearance';
   static const scheduleAppearance = '/schedule-appearance';
+  static const scheduleSettings = '/schedule-settings';
   static const studentProfile = '/student-profile';
   static const profileEdit = '/profile-edit';
   static const profileMajorPicker = '/profile-major-picker';

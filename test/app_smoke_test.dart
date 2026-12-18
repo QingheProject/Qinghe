@@ -175,7 +175,7 @@ void main() {
       isNot('课表'),
     );
 
-    // 设置抽屉里放课表相关设置与考试信息。
+    // 设置页里放课表相关设置与考试信息。
     await tester.tap(find.byKey(const ValueKey('schedule-settings-button')));
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsOneWidget);
@@ -188,6 +188,10 @@ void main() {
     expect(find.byKey(const ValueKey('import-jwxt')), findsOneWidget);
     expect(find.byKey(const ValueKey('import-json')), findsOneWidget);
     expect(find.byKey(const ValueKey('import-scan')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    // 返回课表设置页，再返回课表。
+    expect(find.text('课表设置'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('课表设置'), findsNothing);

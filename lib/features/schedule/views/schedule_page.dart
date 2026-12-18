@@ -24,7 +24,6 @@ import 'package:qinghe_app/features/schedule/widgets/schedule_day_view.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_exam_card.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_lesson_card.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_period_label.dart';
-import 'package:qinghe_app/features/schedule/widgets/schedule_settings_sheet.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_view_switcher.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_week_sheet.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
@@ -306,7 +305,8 @@ class SchedulePage extends GetView<ScheduleController> {
                     isCurrentView: controller.isCurrentView,
                     todayLabel: controller.currentViewLabel,
                     onWeek: () => _openWeekSheet(controller),
-                    onSettings: () => showScheduleSettingsSheet(context),
+                    onSettings: () =>
+                        Get.toNamed<void>(AppRoutes.scheduleSettings),
                     onToday: _onToday(controller),
                     viewMode: controller.viewMode.value,
                     onViewMode: controller.switchView,

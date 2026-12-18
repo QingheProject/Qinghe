@@ -21,6 +21,7 @@ import 'package:qinghe_app/features/profile/views/appearance_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_edit_page.dart';
 import 'package:qinghe_app/features/profile/views/profile_major_picker_page.dart';
 import 'package:qinghe_app/features/profile/views/schedule_appearance_page.dart';
+import 'package:qinghe_app/features/schedule/views/schedule_settings_page.dart';
 import 'package:qinghe_app/features/qr_transfer/views/qr_scan_page.dart';
 import 'package:qinghe_app/features/qr_transfer/views/timetable_qr_page.dart';
 import 'package:qinghe_app/features/shell/bindings/shell_binding.dart';
@@ -63,6 +64,10 @@ abstract final class AppPages {
     _secondaryPage(
       name: AppRoutes.scheduleAppearance,
       page: ScheduleAppearancePage.new,
+    ),
+    _secondaryPage(
+      name: AppRoutes.scheduleSettings,
+      page: ScheduleSettingsPage.new,
     ),
     _secondaryPage(
       name: AppRoutes.studentProfile,
