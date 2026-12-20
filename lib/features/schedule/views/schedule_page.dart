@@ -451,11 +451,9 @@ class _ScheduleHeading extends StatelessWidget {
               key: const ValueKey('schedule-timetable-switch'),
               onTap: onSwitchTimetable,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              color: colors.surfaceMuted,
-              pressedColor: context.buttonSurface,
               semanticLabel: '切换课表，当前$nameText',
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 2, 3, 2),
+                padding: const EdgeInsets.symmetric(vertical: 3),
                 // 顶栏很窄时整体缩放，避免挤出边界。
                 child: FittedBox(
                   fit: BoxFit.scaleDown,

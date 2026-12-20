@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qinghe_app/app/app.dart';
 import 'package:qinghe_app/app/theme/app_theme.dart';
+import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/data/import/timetable_import.dart';
 import 'package:qinghe_app/data/models/semester_config.dart';
 import 'package:qinghe_app/data/models/timetable_exam.dart';
@@ -251,12 +252,18 @@ void main() {
     expect(weekRect.left, lessThan(weekButtonRect.left));
     expect(settingsRect.left, greaterThan(weekButtonRect.right));
     expect(nameRect.top, greaterThan(weekRect.bottom));
-    // 课表名称放在可切换的小胶囊里，胶囊左沿与周次对齐。
+    // 课表名称可以直接点开切换，文字左沿与周次对齐、没有底色。
     final switchRect = tester.getRect(
       find.byKey(const ValueKey('schedule-timetable-switch')),
     );
     expect(switchRect.left, closeTo(weekRect.left, 2));
-    expect(nameRect.left, greaterThan(switchRect.left));
+    expect(nameRect.left, closeTo(weekRect.left, 2));
+    // 名称那一段没有底色，也没有按压效果。
+    final switchButton = tester.widget<Pressable>(
+      find.byKey(const ValueKey('schedule-timetable-switch')),
+    );
+    expect(switchButton.color.a, 0);
+    expect(switchButton.pressedColor, isNull);
     // 右侧两个图标按钮在两行文字之间竖直居中。
     final blockCenter = (weekRect.top + nameRect.bottom) / 2;
     expect(weekButtonRect.center.dy, closeTo(blockCenter, 6));
