@@ -428,11 +428,14 @@ class _ScheduleHeading extends StatelessWidget {
                 ),
               ),
             ),
-            // 不在本周 / 今天时，紧挨着标题出现一个回位按钮。
-            if (!isCurrentView) ...[
-              const SizedBox(width: AppSpace.sm),
-              _BackToTodayButton(label: todayLabel, onTap: onToday),
-            ],
+            // 不在本周 / 今天时，紧挨着标题滑出一个回位按钮。
+            _Reveal(
+              visible: !isCurrentView,
+              child: Padding(
+                padding: const EdgeInsets.only(left: AppSpace.sm),
+                child: _BackToTodayButton(label: todayLabel, onTap: onToday),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 2),
@@ -549,6 +552,76 @@ class _BackToTodayButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 出现 / 消失时带宽度展开、淡入和轻微滑入的动画。
+class _Reveal extends StatefulWidget {
+  const _Reveal({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.medium,
+    value: widget.visible ? 1 : 0,
+  );
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.emphasized,
+    reverseCurve: AppMotion.emphasized,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(-0.25, 0),
+    end: Offset.zero,
+  ).animate(_curve);
+
+  @override
+  void didUpdateWidget(_Reveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.visible == widget.visible) return;
+    if (AppMotion.reduced(context)) {
+      _controller.value = widget.visible ? 1 : 0;
+    } else if (widget.visible) {
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        if (!widget.visible && _controller.value == 0) {
+          return const SizedBox.shrink();
+        }
+        return SizeTransition(
+          axis: Axis.horizontal,
+          axisAlignment: -1,
+          sizeFactor: _curve,
+          child: FadeTransition(
+            opacity: _curve,
+            child: SlideTransition(position: _slide, child: child),
+          ),
+        );
+      },
     );
   }
 }

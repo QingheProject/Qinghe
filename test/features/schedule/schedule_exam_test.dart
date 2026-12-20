@@ -349,6 +349,32 @@ void main() {
     expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
   });
 
+  testWidgets('「回到本周」出现时带展开动画', (tester) async {
+    SharedPreferences.setMockInitialValues(_seededPreferences(exams: const []));
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('schedule-week-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-week-2')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    final button = find.byKey(const ValueKey('schedule-today-button'));
+    final transition = find.ancestor(
+      of: button,
+      matching: find.byType(SizeTransition),
+    );
+    final midWidth = tester.getSize(transition).width;
+    await tester.pumpAndSettle();
+    final finalWidth = tester.getSize(button).width;
+    // 动画进行中宽度还没展开到最终宽度，且不是零。
+    expect(midWidth, greaterThan(0));
+    expect(midWidth, lessThan(finalWidth));
+  });
+
   testWidgets('节次栏上方显示当前周起始月份并与节次居中对齐', (tester) async {
     SharedPreferences.setMockInitialValues(_seededPreferences(exams: const []));
 
