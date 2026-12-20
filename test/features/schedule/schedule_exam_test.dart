@@ -311,14 +311,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(schedule.isCurrentWeek, isFalse);
     expect(find.text('切换周次'), findsNothing);
-    // 顶部暂时不再有「回到本周」按钮，回到本周放在周次抽屉里。
-    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
+    // 非本周时，标题右边出现「回到本周」。
+    final back = find.byKey(const ValueKey('schedule-today-button'));
+    expect(back, findsOneWidget);
+    expect(find.text('回到本周'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('schedule-week-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('schedule-week-today')));
+    await tester.tap(back);
     await tester.pumpAndSettle();
     expect(schedule.isCurrentWeek, isTrue);
+    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
+  });
+
+  testWidgets('日视图不在今天时出现「回到今天」，点它回到今天', (tester) async {
+    SharedPreferences.setMockInitialValues(_seededPreferences(exams: const []));
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-view-day')));
+    await tester.pumpAndSettle();
+
+    final schedule = Get.find<ScheduleController>();
+    expect(schedule.isCurrentDate, isTrue);
+    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
+
+    // 翻到后一天：标题右边出现「回到今天」。
+    schedule.nextDate();
+    await tester.pumpAndSettle();
+    expect(schedule.isCurrentDate, isFalse);
+    final back = find.byKey(const ValueKey('schedule-today-button'));
+    expect(back, findsOneWidget);
+    expect(find.text('回到今天'), findsOneWidget);
+
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(schedule.isCurrentDate, isTrue);
+    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
   });
 
   testWidgets('节次栏上方显示当前周起始月份并与节次居中对齐', (tester) async {

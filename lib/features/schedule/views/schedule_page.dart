@@ -88,6 +88,18 @@ class SchedulePage extends GetView<ScheduleController> {
     );
   }
 
+  /// 「回到本周」按当前视图回位：日回今天、周回本周。
+  VoidCallback _onToday(ScheduleController controller) {
+    return () {
+      switch (controller.viewMode.value) {
+        case ScheduleViewMode.day:
+          controller.goToToday();
+        case ScheduleViewMode.week:
+          controller.goToCurrentWeek();
+      }
+    };
+  }
+
   /// 点课表空白格：先放一个加号占位，已经占位的格子则清掉。
   void _handleSlotTap(
     ScheduleController controller,
@@ -290,11 +302,14 @@ class SchedulePage extends GetView<ScheduleController> {
                       title: controller.timetableName,
                       teachingWeek: teachingWeek,
                       displayedDate: controller.displayedDate,
+                      isCurrentView: controller.isCurrentView,
+                      todayLabel: controller.currentViewLabel,
                       onWeek: () => _openWeekSheet(controller),
                       onSettings: () =>
                           Get.toNamed<void>(AppRoutes.scheduleSettings),
                       onSwitchTimetable: () =>
                           showTimetableSwitchSheet(context),
+                      onToday: _onToday(controller),
                       viewMode: controller.viewMode.value,
                       onViewMode: controller.switchView,
                     ),
@@ -347,9 +362,12 @@ class _ScheduleHeading extends StatelessWidget {
     required this.title,
     required this.teachingWeek,
     required this.displayedDate,
+    required this.isCurrentView,
+    required this.todayLabel,
     required this.onWeek,
     required this.onSettings,
     required this.onSwitchTimetable,
+    required this.onToday,
     required this.viewMode,
     required this.onViewMode,
   });
@@ -361,9 +379,13 @@ class _ScheduleHeading extends StatelessWidget {
   /// 日视图显示的是哪一天。
   final DateTime displayedDate;
 
+  final bool isCurrentView;
+  final String todayLabel;
+
   final VoidCallback onWeek;
   final VoidCallback onSettings;
   final VoidCallback onSwitchTimetable;
+  final VoidCallback onToday;
 
   /// 当前的显示粒度与切换回调。
   final ScheduleViewMode viewMode;
@@ -388,17 +410,30 @@ class _ScheduleHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          weekLabel,
-          key: ValueKey(isDay ? 'schedule-day-label' : 'schedule-week-label'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: text.titleLarge?.copyWith(
-            color: colors.ink,
-            height: 1.15,
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                weekLabel,
+                key: ValueKey(
+                  isDay ? 'schedule-day-label' : 'schedule-week-label',
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleLarge?.copyWith(
+                  color: colors.ink,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            // 不在本周 / 今天时，紧挨着标题出现一个回位按钮。
+            if (!isCurrentView) ...[
+              const SizedBox(width: AppSpace.sm),
+              _BackToTodayButton(label: todayLabel, onTap: onToday),
+            ],
+          ],
         ),
         const SizedBox(height: 2),
         Wrap(
@@ -483,6 +518,37 @@ class _ScheduleHeading extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 不在本周 / 今天时出现的回位按钮：紧跟在主标题右边。
+class _BackToTodayButton extends StatelessWidget {
+  const _BackToTodayButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    return Pressable(
+      key: const ValueKey('schedule-today-button'),
+      onTap: onTap,
+      color: colors.accentSoft,
+      borderRadius: BorderRadius.circular(AppRadius.xs),
+      semanticLabel: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Text(
+          label,
+          style: text.labelSmall?.copyWith(
+            color: colors.accent,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }
