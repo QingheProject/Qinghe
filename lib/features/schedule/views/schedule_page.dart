@@ -26,6 +26,7 @@ import 'package:qinghe_app/features/schedule/widgets/schedule_lesson_card.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_period_label.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_view_switcher.dart';
 import 'package:qinghe_app/features/schedule/widgets/schedule_week_sheet.dart';
+import 'package:qinghe_app/features/schedule/widgets/timetable_switch_sheet.dart';
 import 'package:qinghe_app/features/shell/controllers/shell_controller.dart';
 
 const _weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
@@ -307,6 +308,7 @@ class SchedulePage extends GetView<ScheduleController> {
                     onWeek: () => _openWeekSheet(controller),
                     onSettings: () =>
                         Get.toNamed<void>(AppRoutes.scheduleSettings),
+                    onSwitchTimetable: () => showTimetableSwitchSheet(context),
                     onToday: _onToday(controller),
                     viewMode: controller.viewMode.value,
                     onViewMode: controller.switchView,
@@ -372,6 +374,7 @@ class _ScheduleHeading extends StatelessWidget {
     required this.todayLabel,
     required this.onWeek,
     required this.onSettings,
+    required this.onSwitchTimetable,
     required this.onToday,
     required this.viewMode,
     required this.onViewMode,
@@ -389,6 +392,7 @@ class _ScheduleHeading extends StatelessWidget {
 
   final VoidCallback onWeek;
   final VoidCallback onSettings;
+  final VoidCallback onSwitchTimetable;
   final VoidCallback onToday;
 
   /// 当前的显示粒度与切换回调。
@@ -405,11 +409,11 @@ class _ScheduleHeading extends StatelessWidget {
     final weekLabel = isDay
         ? '${displayedDate.month}月${displayedDate.day}日'
         : (teachingWeek == null ? '学期外' : '第$teachingWeek周');
-    final hint = isDay
+    final nameText = name.isEmpty ? '我的课表' : name;
+    final dayHint = isDay
         ? '周${_weekdayLabels[displayedDate.weekday - 1]}'
               '${teachingWeek == null ? '' : ' · 第$teachingWeek周'}'
-              '${name.isEmpty ? '' : ' · $name'}'
-        : (name.isEmpty ? '我的课表' : name);
+        : '';
     final labels = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -426,13 +430,61 @@ class _ScheduleHeading extends StatelessWidget {
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(height: 1),
-        Text(
-          hint,
-          key: const ValueKey('schedule-heading'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: text.bodySmall?.copyWith(color: colors.inkMuted, height: 1.2),
+        const SizedBox(height: 2),
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (dayHint.isNotEmpty)
+              Text(
+                dayHint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall?.copyWith(
+                  color: colors.inkMuted,
+                  height: 1.2,
+                ),
+              ),
+            // 当前课表：点开即可切换。
+            Pressable(
+              key: const ValueKey('schedule-timetable-switch'),
+              onTap: onSwitchTimetable,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              color: colors.surfaceMuted,
+              pressedColor: context.buttonSurface,
+              semanticLabel: '切换课表，当前$nameText',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 2, 3, 2),
+                // 顶栏很窄时整体缩放，避免挤出边界。
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        nameText,
+                        key: const ValueKey('schedule-heading'),
+                        maxLines: 1,
+                        style: text.bodySmall?.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        AppIcons.chevronDown,
+                        size: 13,
+                        color: colors.inkMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

@@ -130,4 +130,47 @@ void main() {
     expect(find.text('保存学期配置'), findsOneWidget);
     expect(Get.currentRoute, AppRoutes.semesterConfig);
   });
+
+  testWidgets('课表顶部的课表胶囊可以直接切换课表', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    final seeded = LocalTimetableRepository();
+    await seeded.save(_preview('第一学期'));
+    await seeded.save(_preview('第二学期'));
+
+    await tester.pumpWidget(const QingheApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-schedule')));
+    await tester.pumpAndSettle();
+
+    final repo = Get.find<LocalTimetableRepository>();
+    final first = repo.timetables.first;
+    expect(repo.active?.id, repo.timetables.last.id);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('schedule-heading'))).data,
+      '第二学期',
+    );
+
+    // 点开顶部的课表胶囊，选另一份课表即可切换。
+    await tester.tap(find.byKey(const ValueKey('schedule-timetable-switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('切换课表'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('switch-timetable-${first.id}')));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(repo.active?.id, first.id);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('schedule-heading'))).data,
+      '第一学期',
+    );
+    // 等切换提示消失，免得盖住下一次弹出的抽屉。
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // 抽屉底部还能进课表管理页。
+    await tester.tap(find.byKey(const ValueKey('schedule-timetable-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('switch-timetable-manage')));
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, AppRoutes.timetables);
+  });
 }

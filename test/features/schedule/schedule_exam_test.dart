@@ -251,7 +251,12 @@ void main() {
     expect(weekRect.left, lessThan(weekButtonRect.left));
     expect(settingsRect.left, greaterThan(weekButtonRect.right));
     expect(nameRect.top, greaterThan(weekRect.bottom));
-    expect(nameRect.left, closeTo(weekRect.left, 2));
+    // 课表名称放在可切换的小胶囊里，胶囊左沿与周次对齐。
+    final switchRect = tester.getRect(
+      find.byKey(const ValueKey('schedule-timetable-switch')),
+    );
+    expect(switchRect.left, closeTo(weekRect.left, 2));
+    expect(nameRect.left, greaterThan(switchRect.left));
     // 右侧两个图标按钮在两行文字之间竖直居中。
     final blockCenter = (weekRect.top + nameRect.bottom) / 2;
     expect(weekButtonRect.center.dy, closeTo(blockCenter, 6));
