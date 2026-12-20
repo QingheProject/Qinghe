@@ -171,56 +171,60 @@ class SchedulePage extends GetView<ScheduleController> {
           child: _scrollable(
             context,
             active: active,
-            _WeekGrid(
-              key: active ? const ValueKey('schedule-grid') : null,
-              days: days,
-              today: controller.today,
-              currentMinute: controller.currentMinute,
-              timeRailWidth: timeRailWidth,
-              rowHeight: style.rowHeight,
-              colorScheme: style.colorScheme,
-              saturation: style.saturation,
-              cardWidthFactor: style.cardWidth,
-              cardInset: style.cardInset,
-              verticalInset: style.verticalInset,
-              cardOpacity: style.cardOpacity,
-              cardRadius: style.cardRadius,
-              showBorder: style.showBorder,
-              borderWidth: style.borderWidth,
-              showTopLine: style.showTopLine,
-              showLocation: style.showLocation,
-              showTeacher: style.showTeacher,
-              textLayout: style.textLayout,
-              showTime: style.showTime,
-              timeAlignment: style.timeAlignment,
-              startTimes: style.startTimes,
-              periodDuration: style.periodDuration,
-              railTextLayout: style.railTextLayout,
-              showCurrentTimeLine: style.showCurrentTimeLine,
-              showGridLines: style.showGridLines,
-              ghost: active ? ghost : null,
-              onTapSlot: (dayIndex, period) =>
-                  _handleSlotTap(controller, days, dayIndex, period),
-              onTapGhost: () => _openAddLesson(controller, days),
-              lessonsOn: controller.lessonsOn,
-              examsOn: controller.examsOn,
-              examSlot: (exam) => controller.activeTimetable?.examLayout(exam),
-              examColorIndex: (exam) =>
-                  controller.activeTimetable?.examColorIndex(exam) ?? 0,
-              onOpenExam: (exam) {
-                controller.clearGhost();
-                showExamDialog(
-                  context,
-                  exam,
-                  colorIndex:
-                      controller.activeTimetable?.examColorIndex(exam) ?? 0,
-                );
-              },
-              onOpen: (lesson, date) {
-                // 点已有课程时收起空白格里的占位。
-                controller.clearGhost();
-                showLessonDialog(context, lesson, date: date);
-              },
+            // 网格单独一层重绘边界：上下滚动时只移动已缓存的图层，不重画整周。
+            RepaintBoundary(
+              child: _WeekGrid(
+                key: active ? const ValueKey('schedule-grid') : null,
+                days: days,
+                today: controller.today,
+                currentMinute: controller.currentMinute,
+                timeRailWidth: timeRailWidth,
+                rowHeight: style.rowHeight,
+                colorScheme: style.colorScheme,
+                saturation: style.saturation,
+                cardWidthFactor: style.cardWidth,
+                cardInset: style.cardInset,
+                verticalInset: style.verticalInset,
+                cardOpacity: style.cardOpacity,
+                cardRadius: style.cardRadius,
+                showBorder: style.showBorder,
+                borderWidth: style.borderWidth,
+                showTopLine: style.showTopLine,
+                showLocation: style.showLocation,
+                showTeacher: style.showTeacher,
+                textLayout: style.textLayout,
+                showTime: style.showTime,
+                timeAlignment: style.timeAlignment,
+                startTimes: style.startTimes,
+                periodDuration: style.periodDuration,
+                railTextLayout: style.railTextLayout,
+                showCurrentTimeLine: style.showCurrentTimeLine,
+                showGridLines: style.showGridLines,
+                ghost: active ? ghost : null,
+                onTapSlot: (dayIndex, period) =>
+                    _handleSlotTap(controller, days, dayIndex, period),
+                onTapGhost: () => _openAddLesson(controller, days),
+                lessonsOn: controller.lessonsOn,
+                examsOn: controller.examsOn,
+                examSlot: (exam) =>
+                    controller.activeTimetable?.examLayout(exam),
+                examColorIndex: (exam) =>
+                    controller.activeTimetable?.examColorIndex(exam) ?? 0,
+                onOpenExam: (exam) {
+                  controller.clearGhost();
+                  showExamDialog(
+                    context,
+                    exam,
+                    colorIndex:
+                        controller.activeTimetable?.examColorIndex(exam) ?? 0,
+                  );
+                },
+                onOpen: (lesson, date) {
+                  // 点已有课程时收起空白格里的占位。
+                  controller.clearGhost();
+                  showLessonDialog(context, lesson, date: date);
+                },
+              ),
             ),
           ),
         ),
@@ -270,6 +274,8 @@ class SchedulePage extends GetView<ScheduleController> {
         // 占位格要在 Obx 作用域里读取，分页里的页面才会随它重建。
         final ghost = controller.ghostSlot.value;
         final style = _weekStyle(appearance);
+        // 外层继续跟随周次变化（切周时周视图要翻页），但不跟着日视图滚动的日期重建。
+        final teachingWeek = controller.teachingWeek;
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
@@ -278,16 +284,20 @@ class SchedulePage extends GetView<ScheduleController> {
                 const SizedBox(height: 2),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: _ScheduleHeading(
-                    title: controller.timetableName,
-                    teachingWeek: controller.teachingWeek,
-                    displayedDate: controller.displayedDate,
-                    onWeek: () => _openWeekSheet(controller),
-                    onSettings: () =>
-                        Get.toNamed<void>(AppRoutes.scheduleSettings),
-                    onSwitchTimetable: () => showTimetableSwitchSheet(context),
-                    viewMode: controller.viewMode.value,
-                    onViewMode: controller.switchView,
+                  // 顶栏单独订阅：日视图滚动换天时只重建这一小块，不拖着整页重建。
+                  child: Obx(
+                    () => _ScheduleHeading(
+                      title: controller.timetableName,
+                      teachingWeek: teachingWeek,
+                      displayedDate: controller.displayedDate,
+                      onWeek: () => _openWeekSheet(controller),
+                      onSettings: () =>
+                          Get.toNamed<void>(AppRoutes.scheduleSettings),
+                      onSwitchTimetable: () =>
+                          showTimetableSwitchSheet(context),
+                      viewMode: controller.viewMode.value,
+                      onViewMode: controller.switchView,
+                    ),
                   ),
                 ),
                 // 日视图的小标题就在列表里，顶栏下方的间距更紧；周视图的表头跟着分页一起滑动。

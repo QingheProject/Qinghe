@@ -564,8 +564,8 @@ class _DaySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
-    final lessons = [...controller.lessonsOn(date)]
-      ..sort((left, right) => left.startMinute.compareTo(right.startMinute));
+    // lessonsOn 已经按开始时间排好序，直接用，不再每次重建都复制排序。
+    final lessons = controller.lessonsOn(date);
     final exams = controller.examsOn(date);
     final entries = lessons.length + exams.length;
     final hasClass = entries > 0;

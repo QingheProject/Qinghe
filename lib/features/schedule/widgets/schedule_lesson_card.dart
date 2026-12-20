@@ -54,6 +54,45 @@ class ScheduleLessonCard extends StatelessWidget {
       if (showTeacher && lesson.teacher.isNotEmpty) lesson.teacher,
     ].join('\n');
     final radius = BorderRadius.circular(cornerRadius);
+    Widget content({required String? extra}) => Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 4 : 7,
+        vertical: compact ? 6 : 7,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (showTopLine) ...[
+            Container(
+              width: compact ? 14 : 18,
+              height: 2,
+              decoration: BoxDecoration(
+                color: tone.foreground,
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Expanded(
+            child: _buildTextContent(
+              metadata: extra,
+              titleStyle: text.labelSmall?.copyWith(
+                color: tone.foreground,
+                fontSize: compact ? 10.5 : 12,
+                height: 1.18,
+                fontWeight: FontWeight.w700,
+              ),
+              metadataStyle: text.labelSmall?.copyWith(
+                color: tone.foreground.withValues(alpha: 0.78),
+                fontSize: compact ? 8.5 : 9.5,
+                height: 1.12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Semantics(
       button: true,
@@ -80,51 +119,14 @@ class ScheduleLessonCard extends StatelessWidget {
           child: Pressable(
             onTap: onTap,
             borderRadius: radius,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final metadataVisible =
-                    metadata.isNotEmpty && constraints.maxHeight >= 64;
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 4 : 7,
-                    vertical: compact ? 6 : 7,
+            // 没有地点 / 教师时不需要 LayoutBuilder，省掉一张卡片一个布局回调。
+            child: metadata.isEmpty
+                ? content(extra: null)
+                : LayoutBuilder(
+                    builder: (context, constraints) => content(
+                      extra: constraints.maxHeight >= 64 ? metadata : null,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (showTopLine) ...[
-                        Container(
-                          width: compact ? 14 : 18,
-                          height: 2,
-                          decoration: BoxDecoration(
-                            color: tone.foreground,
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                      ],
-                      Expanded(
-                        child: _buildTextContent(
-                          metadata: metadataVisible ? metadata : null,
-                          titleStyle: text.labelSmall?.copyWith(
-                            color: tone.foreground,
-                            fontSize: compact ? 10.5 : 12,
-                            height: 1.18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          metadataStyle: text.labelSmall?.copyWith(
-                            color: tone.foreground.withValues(alpha: 0.78),
-                            fontSize: compact ? 8.5 : 9.5,
-                            height: 1.12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
           ),
         ),
       ),

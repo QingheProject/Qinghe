@@ -30,20 +30,42 @@ class Timetable {
   int? teachingWeekOn(DateTime day) =>
       teachingWeekOf(day, config.week1Monday, weekCount: config.weekCount);
 
+  // 同一天会被反复查询（算高度、构建卡片、滚动重建），按天缓存一份。
+  final Map<int, List<LessonOccurrence>> _lessonsByDay = {};
+  final Map<int, List<TimetableExam>> _examsByDay = {};
+
+  static int _dayKey(DateTime day) =>
+      day.year * 10000 + day.month * 100 + day.day;
+
   List<LessonOccurrence> lessonsOn(DateTime day) {
+    final key = _dayKey(day);
+    final cached = _lessonsByDay[key];
+    if (cached != null) return cached;
     final week = teachingWeekOn(day);
-    if (week == null) return const [];
-    return [
-      for (final rule in rules)
-        if (rule.weekday == day.weekday && rule.weeks.contains(week))
-          rule.lessonFor(config, day),
-    ]..sort((left, right) => left.startMinute.compareTo(right.startMinute));
+    final result = week == null
+        ? const <LessonOccurrence>[]
+        : ([
+            for (final rule in rules)
+              if (rule.weekday == day.weekday && rule.weeks.contains(week))
+                rule.lessonFor(config, day),
+          ]..sort(
+            (left, right) => left.startMinute.compareTo(right.startMinute),
+          ));
+    _lessonsByDay[key] = result;
+    return result;
   }
 
-  List<TimetableExam> examsOn(DateTime day) => [
-    for (final exam in exams)
-      if (exam.occursOn(day)) exam,
-  ];
+  List<TimetableExam> examsOn(DateTime day) {
+    final key = _dayKey(day);
+    final cached = _examsByDay[key];
+    if (cached != null) return cached;
+    final result = [
+      for (final exam in exams)
+        if (exam.occursOn(day)) exam,
+    ];
+    _examsByDay[key] = result;
+    return result;
+  }
 
   /// 从 [from] 起最近的考试，用于首页与进度卡提示。
   TimetableExam? nextExamOn(DateTime from) {
