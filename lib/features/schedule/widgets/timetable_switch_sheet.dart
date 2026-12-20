@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:qinghe_app/app/routes/app_routes.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
@@ -55,7 +54,6 @@ class _TimetableSwitchSheet extends StatelessWidget {
       final activeId = repository?.active?.id;
       return AppSheet(
         title: '切换课表',
-        note: '重命名、删除或新建课表在「课表管理」里完成。',
         children: [
           if (tables.isEmpty)
             Padding(
@@ -93,21 +91,6 @@ class _TimetableSwitchSheet extends StatelessWidget {
                   ),
               ],
             ),
-          const SizedBox(height: AppSpace.md),
-          AppListGroup(
-            children: [
-              AppListRow(
-                key: const ValueKey('switch-timetable-manage'),
-                icon: AppIcons.table,
-                title: '课表管理',
-                subtitle: '重命名、删除或新建课表',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  Get.toNamed<void>(AppRoutes.timetables);
-                },
-              ),
-            ],
-          ),
         ],
       );
     });

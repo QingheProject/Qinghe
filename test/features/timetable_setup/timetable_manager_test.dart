@@ -166,11 +166,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    // 抽屉底部还能进课表管理页。
+    // 抽屉里只有课表列表，不再带「课表管理」入口。
     await tester.tap(find.byKey(const ValueKey('schedule-timetable-switch')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('switch-timetable-manage')));
-    await tester.pumpAndSettle();
-    expect(Get.currentRoute, AppRoutes.timetables);
+    expect(find.byKey(const ValueKey('switch-timetable-manage')), findsNothing);
+    expect(find.text('课表管理'), findsNothing);
   });
 }
