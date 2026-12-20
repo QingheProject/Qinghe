@@ -5,7 +5,7 @@ import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
 import 'package:qinghe_app/features/schedule/controllers/schedule_controller.dart';
 
-/// 顶部的「日 / 周」分段切换：选中块整块滑到对应那一侧。
+/// 顶部的「日 / 周」分段切换：选中块用强调色，整块滑到对应那一侧。
 class ScheduleViewSwitcher extends StatelessWidget {
   const ScheduleViewSwitcher({
     required this.mode,
@@ -22,7 +22,7 @@ class ScheduleViewSwitcher extends StatelessWidget {
   };
 
   /// 两段等宽，选中块才能整块滑过去。
-  static const _segmentWidth = 38.0;
+  static const _segmentWidth = 40.0;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +33,7 @@ class ScheduleViewSwitcher extends StatelessWidget {
       label: '切换课表视图',
       child: Container(
         key: const ValueKey('schedule-view-switcher'),
-        height: 30,
+        height: 34,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: colors.surfaceMuted,
@@ -49,7 +49,7 @@ class ScheduleViewSwitcher extends StatelessWidget {
                 width: _segmentWidth,
                 height: double.infinity,
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: colors.accent,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
@@ -108,8 +108,8 @@ class _Segment extends StatelessWidget {
               child: Text(
                 display,
                 style: text.labelMedium?.copyWith(
-                  color: selected ? colors.ink : colors.inkMuted,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? colors.onAccent : colors.inkMuted,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
