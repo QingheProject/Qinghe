@@ -466,8 +466,7 @@ class _ScheduleHeading extends StatelessWidget {
                         key: const ValueKey('schedule-heading'),
                         maxLines: 1,
                         style: text.bodySmall?.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
+                          color: colors.inkMuted,
                           height: 1.2,
                         ),
                       ),
