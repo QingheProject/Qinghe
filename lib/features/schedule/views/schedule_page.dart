@@ -88,11 +88,6 @@ class SchedulePage extends GetView<ScheduleController> {
     );
   }
 
-  /// 切周时整张课表淡入淡出，不再左右平移。
-  Widget _weekFadeTransition(Widget child, Animation<double> animation) {
-    return FadeTransition(opacity: animation, child: child);
-  }
-
   /// 点课表空白格：先放一个加号占位，已经占位的格子则清掉。
   void _handleSlotTap(
     ScheduleController controller,
@@ -302,18 +297,9 @@ class SchedulePage extends GetView<ScheduleController> {
                       : 0,
                 ),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: AppMotion.of(
-                      context,
-                      const Duration(milliseconds: 220),
-                    ),
-                    switchInCurve: AppMotion.emphasized,
-                    switchOutCurve: AppMotion.emphasized,
-                    // 切换视图时只淡入新视图，不同时绘制两份整屏内容，
-                    // 避免日 / 周切换时掉帧。
-                    layoutBuilder: (current, previous) =>
-                        current ?? const SizedBox.shrink(),
-                    transitionBuilder: _weekFadeTransition,
+                  // 日 / 周切换直接换内容，不做整屏淡入：整屏透明度会走离屏图层，
+                  // 切一次卡一次。
+                  child: RepaintBoundary(
                     child: isWeek
                         // 周视图：每周一页，左右滑动跟手翻页。
                         ? _ScheduleWeekPager(
