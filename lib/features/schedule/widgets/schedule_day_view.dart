@@ -78,6 +78,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   double _pullDistance = 0;
   final _edgeHint = ValueNotifier<(_DayEdge, String)?>(null);
   Worker? _todoWorker;
+  Worker? _dateWorker;
 
   late List<double> _heights;
   late List<double> _offsets;
@@ -114,6 +115,17 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
         setState(() {});
       });
     }
+    // 顶栏单独订阅后，日视图不会再随父级重建；这里自己监听选中日期，
+    // 日历抽屉选了别的天 / 「回到今天」时仍能滚过去。
+    _dateWorker = ever<DateTime?>(_controller.selectedDate, (date) {
+      if (date == null || !mounted || _syncing) return;
+      final target = _controller.displayedDatePage;
+      if (target == _activePage) return;
+      _activePage = target;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _jumpToPage(target);
+      });
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _jumpToPage(_activePage, animate: false);
     });
@@ -160,6 +172,7 @@ class _ScheduleDayViewState extends State<ScheduleDayView> {
   void dispose() {
     _list.removeListener(_onScroll);
     _todoWorker?.dispose();
+    _dateWorker?.dispose();
     _list.dispose();
     _edgeHint.dispose();
     _titleOpacity.dispose();
