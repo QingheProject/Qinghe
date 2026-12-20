@@ -89,6 +89,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     await _pickImage(
       title: '裁剪头像',
       aspectRatio: 1,
+      circle: true,
       outputWidth: 512,
       maxWidth: 1024,
       maxHeight: 1024,
@@ -123,6 +124,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     required int outputWidth,
     required double maxWidth,
     required double maxHeight,
+    bool circle = false,
     required ValueChanged<String> onPicked,
   }) async {
     if (_picking) return;
@@ -142,6 +144,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             title: title,
             aspectRatio: aspectRatio,
             outputWidth: outputWidth,
+            circle: circle,
           ),
         ),
       );
