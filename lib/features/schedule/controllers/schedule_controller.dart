@@ -193,18 +193,6 @@ class ScheduleController extends GetxController {
 
   bool get isCurrentWeek => weekStart.value == currentWeekStart;
 
-  /// 当前视图是否已经停在「现在」：日视图看今天、周视图看本周。
-  bool get isCurrentView => switch (viewMode.value) {
-    ScheduleViewMode.day => isCurrentDate,
-    ScheduleViewMode.week => isCurrentWeek,
-  };
-
-  /// 顶栏「回到…」按钮的文案。
-  String get currentViewLabel => switch (viewMode.value) {
-    ScheduleViewMode.day => '回到今天',
-    ScheduleViewMode.week => '回到本周',
-  };
-
   List<LessonOccurrence> lessonsOn(DateTime date) =>
       _repository.lessonsOn(date);
 

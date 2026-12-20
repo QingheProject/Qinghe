@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:qinghe_app/app/appearance_controller.dart';
 import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
-import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
 import 'package:qinghe_app/app/widgets/pressable.dart';
@@ -348,68 +347,6 @@ class _WeekThumbnail extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// 非本周时出现的返回按钮；本周内收缩为零高度。
-class ScheduleTodayButton extends StatelessWidget {
-  const ScheduleTodayButton({
-    required this.visible,
-    required this.onTap,
-    this.label = '回到本周',
-    super.key,
-  });
-
-  final bool visible;
-  final VoidCallback onTap;
-
-  /// 文案随视图变化：日视图「回到今天」、周视图「回到本周」。
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = Theme.of(context).textTheme;
-
-    return AnimatedSize(
-      duration: AppMotion.of(context, AppMotion.medium),
-      curve: AppMotion.emphasized,
-      alignment: Alignment.center,
-      child: AnimatedOpacity(
-        duration: AppMotion.of(context, AppMotion.fast),
-        opacity: visible ? 1 : 0,
-        child: visible
-            // 与右侧图标按钮同高，保证三者纵向对齐。
-            ? SizedBox(
-                height: 34,
-                child: Center(
-                  child: Pressable(
-                    key: const ValueKey('schedule-today-button'),
-                    onTap: onTap,
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(AppRadius.xs),
-                    semanticLabel: label,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      child: ExcludeSemantics(
-                        child: Text(
-                          label,
-                          style: text.labelSmall?.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : const SizedBox.shrink(),
-      ),
     );
   }
 }

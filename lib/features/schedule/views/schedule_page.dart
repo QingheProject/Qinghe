@@ -63,10 +63,6 @@ typedef _WeekStyle = ({
 class SchedulePage extends GetView<ScheduleController> {
   const SchedulePage({super.key});
 
-  void _shiftWeek(VoidCallback action) {
-    action();
-  }
-
   /// 打开日历抽屉：日视图选日期，周/月视图选周次。
   Future<void> _openWeekSheet(ScheduleController controller) async {
     final context = Get.context;
@@ -95,18 +91,6 @@ class SchedulePage extends GetView<ScheduleController> {
   /// 切周时整张课表淡入淡出，不再左右平移。
   Widget _weekFadeTransition(Widget child, Animation<double> animation) {
     return FadeTransition(opacity: animation, child: child);
-  }
-
-  /// 「回到本周」按当前视图回位：日回今天、周回本周。
-  VoidCallback _onToday(ScheduleController controller) {
-    return () {
-      switch (controller.viewMode.value) {
-        case ScheduleViewMode.day:
-          _shiftWeek(controller.goToToday);
-        case ScheduleViewMode.week:
-          _shiftWeek(controller.goToCurrentWeek);
-      }
-    };
   }
 
   /// 点课表空白格：先放一个加号占位，已经占位的格子则清掉。
@@ -303,13 +287,10 @@ class SchedulePage extends GetView<ScheduleController> {
                     title: controller.timetableName,
                     teachingWeek: controller.teachingWeek,
                     displayedDate: controller.displayedDate,
-                    isCurrentView: controller.isCurrentView,
-                    todayLabel: controller.currentViewLabel,
                     onWeek: () => _openWeekSheet(controller),
                     onSettings: () =>
                         Get.toNamed<void>(AppRoutes.scheduleSettings),
                     onSwitchTimetable: () => showTimetableSwitchSheet(context),
-                    onToday: _onToday(controller),
                     viewMode: controller.viewMode.value,
                     onViewMode: controller.switchView,
                   ),
@@ -370,12 +351,9 @@ class _ScheduleHeading extends StatelessWidget {
     required this.title,
     required this.teachingWeek,
     required this.displayedDate,
-    required this.isCurrentView,
-    required this.todayLabel,
     required this.onWeek,
     required this.onSettings,
     required this.onSwitchTimetable,
-    required this.onToday,
     required this.viewMode,
     required this.onViewMode,
   });
@@ -387,13 +365,9 @@ class _ScheduleHeading extends StatelessWidget {
   /// 日视图显示的是哪一天。
   final DateTime displayedDate;
 
-  final bool isCurrentView;
-  final String todayLabel;
-
   final VoidCallback onWeek;
   final VoidCallback onSettings;
   final VoidCallback onSwitchTimetable;
-  final VoidCallback onToday;
 
   /// 当前的显示粒度与切换回调。
   final ScheduleViewMode viewMode;
@@ -494,13 +468,7 @@ class _ScheduleHeading extends StatelessWidget {
         // 视图切换：日 / 周 / 月。
         ScheduleViewSwitcher(mode: viewMode, onChanged: onViewMode),
         const SizedBox(width: AppSpace.xs),
-        // 右侧动作组：回到本周 + 两个图标按钮，整体在两行文字之间竖直居中。
-        ScheduleTodayButton(
-          visible: !isCurrentView,
-          label: todayLabel,
-          onTap: onToday,
-        ),
-        const SizedBox(width: AppSpace.xs),
+        // 右侧动作组：两个图标按钮，整体在两行文字之间竖直居中。
         ScheduleWeekButton(onTap: onWeek, tooltip: isDay ? '选择日期' : '切换周次'),
         const SizedBox(width: AppSpace.xs),
         Tooltip(

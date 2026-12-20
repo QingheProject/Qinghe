@@ -311,8 +311,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(schedule.isCurrentWeek, isFalse);
     expect(find.text('切换周次'), findsNothing);
+    // 顶部暂时不再有「回到本周」按钮，回到本周放在周次抽屉里。
+    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('schedule-today-button')));
+    await tester.tap(find.byKey(const ValueKey('schedule-week-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('schedule-week-today')));
     await tester.pumpAndSettle();
     expect(schedule.isCurrentWeek, isTrue);
   });
@@ -339,7 +343,7 @@ void main() {
     expect(railRect.center.dx, closeTo(periodCell.center.dx, 1));
   });
 
-  testWidgets('回到本周与右上角图标按钮同在一条水平线上', (tester) async {
+  testWidgets('视图切换与右上角图标按钮同在一条水平线上', (tester) async {
     SharedPreferences.setMockInitialValues(_seededPreferences(exams: const []));
 
     await tester.pumpWidget(const QingheApp());
@@ -347,16 +351,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-schedule')));
     await tester.pumpAndSettle();
 
-    // 切到下一周，右上角才会出现「回到本周」。
-    await tester.tap(find.byKey(const ValueKey('schedule-week-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('schedule-week-2')));
-    await tester.pumpAndSettle();
-
-    final today = find.byKey(const ValueKey('schedule-today-button'));
-    expect(today, findsOneWidget);
-
-    final todayRect = tester.getRect(today);
+    final switcherRect = tester.getRect(
+      find.byKey(const ValueKey('schedule-view-switcher')),
+    );
     final weekRect = tester.getRect(
       find.byKey(const ValueKey('schedule-week-button')),
     );
@@ -367,11 +364,10 @@ void main() {
       find.byKey(const ValueKey('schedule-heading')),
     );
 
-    // 三者纵向中心一致，并且都在课表名称右边。
-    expect(todayRect.center.dy, closeTo(weekRect.center.dy, 1));
+    // 纵向中心一致，并且都在课表名称右边。
+    expect(switcherRect.center.dy, closeTo(weekRect.center.dy, 1));
     expect(settingsRect.center.dy, closeTo(weekRect.center.dy, 1));
-    expect(todayRect.left, greaterThan(nameRect.right));
-    // 药丸按钮放在 34 高的槽里，不会撑高顶栏。
-    expect(todayRect.height, lessThanOrEqualTo(34));
+    expect(switcherRect.left, greaterThan(nameRect.right));
+    expect(weekRect.left, greaterThan(switcherRect.right));
   });
 }

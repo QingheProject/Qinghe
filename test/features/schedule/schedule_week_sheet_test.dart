@@ -182,24 +182,6 @@ void main() {
     expect(find.text('切换周次'), findsNothing);
   });
 
-  testWidgets('回到本周按钮在本周内不占位', (tester) async {
-    var taps = 0;
-    await tester.pumpWidget(
-      _host(ScheduleTodayButton(visible: false, onTap: () => taps++)),
-    );
-    expect(find.byKey(const ValueKey('schedule-today-button')), findsNothing);
-
-    await tester.pumpWidget(
-      _host(ScheduleTodayButton(visible: true, onTap: () => taps++)),
-    );
-    await tester.pumpAndSettle();
-
-    final button = find.byKey(const ValueKey('schedule-today-button'));
-    expect(button, findsOneWidget);
-    await tester.tap(button);
-    expect(taps, 1);
-  });
-
   testWidgets('每个周次显示该周的缩略课表与课节数，并带图例', (tester) async {
     await tester.pumpWidget(_host(const SizedBox.shrink()));
 
