@@ -181,7 +181,7 @@ class _TodoDatePickerSheetState extends State<_TodoDatePickerSheet> {
     final selected = _selectedDate;
 
     return AppSheet(
-      title: '选择截止日期',
+      title: '选择日期',
       children: [
         SizedBox(
           height: _itemExtent * 4,

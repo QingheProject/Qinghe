@@ -113,11 +113,11 @@ class _WeekSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final showBack = onBackToCurrentWeek != null && selectedWeek != currentWeek;
 
     return AppSheet(
       title: '切换周次',
+      subtitle: '每周一张缩略课表',
       maxHeightFactor: 0.78,
       actions: [
         if (showBack)
@@ -128,8 +128,6 @@ class _WeekSheet extends StatelessWidget {
           ),
       ],
       children: [
-        Text('每周一张缩略课表', style: text.labelSmall),
-        const SizedBox(height: AppSpace.sm),
         LayoutBuilder(
           builder: (context, constraints) {
             const spacing = AppSpace.sm;

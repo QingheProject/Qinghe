@@ -526,7 +526,7 @@ class _OtherSchoolSheetState extends State<_OtherSchoolSheet> {
       title: '手动填写学校',
       subtitle: '列表之外的学校暂不支持教务导入，可在课表中手动添加课程。',
       actions: [
-        AppBarActionButton(
+        AppSheetAction(
           label: '使用该学校',
           onPressed: name.isEmpty
               ? null

@@ -172,11 +172,13 @@ class AppSheetAction extends StatelessWidget {
   const AppSheetAction({
     required this.label,
     required this.onPressed,
+    this.foregroundColor,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +191,7 @@ class AppSheetAction extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.standard,
         textStyle: Theme.of(context).textTheme.labelMedium,
-        foregroundColor: colors.accent,
+        foregroundColor: foregroundColor ?? colors.accent,
       ),
       child: Text(label),
     );

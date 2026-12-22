@@ -337,18 +337,23 @@ class _GradeFilter extends StatelessWidget {
           AppListGroup(
             children: [
               for (final option in ['', ...options])
-                Semantics(
-                  selected: option == value,
-                  child: AppListRow(
-                    icon: AppIcons.calendar,
-                    title: _labelFor(option),
-                    trailing: option == value
-                        ? Icon(
-                            AppIcons.check,
-                            color: sheetContext.colors.accent,
-                          )
-                        : const SizedBox.shrink(),
-                    onTap: () => Navigator.of(sheetContext).pop(option),
+                ColoredBox(
+                  color: option == value
+                      ? sheetContext.colors.accentSoft
+                      : Colors.transparent,
+                  child: Semantics(
+                    selected: option == value,
+                    child: AppListRow(
+                      icon: AppIcons.calendar,
+                      title: _labelFor(option),
+                      trailing: option == value
+                          ? Icon(
+                              AppIcons.check,
+                              color: sheetContext.colors.accent,
+                            )
+                          : const SizedBox.shrink(),
+                      onTap: () => Navigator.of(sheetContext).pop(option),
+                    ),
                   ),
                 ),
             ],

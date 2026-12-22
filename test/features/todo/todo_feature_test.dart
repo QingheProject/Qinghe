@@ -374,7 +374,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('todo-date-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('选择截止日期'), findsOneWidget);
+    expect(find.text('选择日期'), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-date-year-wheel')), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-date-month-wheel')), findsOneWidget);
     expect(find.byKey(const ValueKey('todo-date-day-wheel')), findsOneWidget);

@@ -11,7 +11,6 @@ import 'package:qinghe_app/app/theme/app_colors.dart';
 import 'package:qinghe_app/app/theme/app_icons.dart';
 import 'package:qinghe_app/app/theme/app_motion.dart';
 import 'package:qinghe_app/app/theme/app_tokens.dart';
-import 'package:qinghe_app/app/widgets/app_bar_action.dart';
 import 'package:qinghe_app/app/widgets/app_page.dart';
 import 'package:qinghe_app/app/widgets/app_sections.dart';
 import 'package:qinghe_app/app/widgets/app_sheet.dart';
@@ -684,7 +683,7 @@ class _QrImportSheet extends StatelessWidget {
       title: '导入课表二维码',
       subtitle: '确认后会合并到当前课表。',
       actions: [
-        AppBarActionButton(
+        AppSheetAction(
           key: const ValueKey('qr-import-confirm'),
           label: '导入',
           onPressed: () => Navigator.of(context).pop(true),

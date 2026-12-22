@@ -111,7 +111,7 @@ class _TimetableManagerPageState extends State<TimetableManagerPage> {
       builder: (sheetContext) => AppSheet(
         title: '删除课表',
         actions: [
-          AppBarActionButton(
+          AppSheetAction(
             key: const ValueKey('timetable-delete-confirm'),
             label: '删除',
             foregroundColor: Theme.of(sheetContext).colorScheme.error,
